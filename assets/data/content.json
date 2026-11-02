@@ -1,0 +1,162 @@
+[
+    {
+        "id":  "club-alwashm",
+        "kind":  "club",
+        "title":  "نادي الوشم",
+        "body":  "تأسس نادي الوشم في محافظة شقراء عام 1387هـ الموافق 1967م. يذكر سجل النادي انتخاب مجلس إدارته الأول في 15 ربيع الأول 1395هـ، ثم تسجيله رسميًا في 8 ربيع الآخر 1396هـ. هذه نسخة للمشجعين وليست تطبيقًا رسميًا معتمدًا من النادي.",
+        "image_url":  null,
+        "source_url":  "https://alwashmclub.sa/home/",
+        "source_date":  null,
+        "verified_at":  "2026-11-02T09:00:00Z",
+        "published":  true,
+        "details":  {
+                        "founded":  "1387هـ / 1967م",
+                        "stadium":  "ملعب نادي الوشم (شقراء)",
+                        "address":  "طريق الملك عبدالعزيز، حي الشفاء، شقراء",
+                        "phone":  "",
+                        "email":  "",
+                        "website":  "https://alwashmclub.sa/home/",
+                        "history_source_url":  "https://alwashmclub.sa/home/عن-النادي/التاريخ-والنشأة/",
+                        "stadium_source_url":  "https://www.saff.com.sa/team.php?id=24"
+                    }
+    },
+    {
+        "id":  "match-20261103-alwashm-alhuda",
+        "kind":  "match",
+        "title":  "الوشم × الهدى",
+        "body":  "موعد معلن في صفحة الوشم لدى الاتحاد السعودي لكرة القدم. يرجى مراجعة المصدر قبل الحضور لاحتمال تغيير الموعد أو الملعب.",
+        "image_url":  null,
+        "source_url":  "https://www.saff.com.sa/team.php?id=24",
+        "source_date":  null,
+        "verified_at":  "2026-11-02T09:00:00Z",
+        "published":  true,
+        "details":  {
+                        "home":  "الوشم",
+                        "away":  "الهدى",
+                        "competition":  "دوري الدرجة الثانية",
+                        "season":  "2026–2027",
+                        "kickoff":  "2026-11-03T15:15:00+03:00",
+                        "venue":  "ملعب نادي الوشم (شقراء)",
+                        "status":  "scheduled",
+                        "home_score":  null,
+                        "away_score":  null
+                    }
+    },
+    {
+        "id":  "news-annual-report-2025-2026",
+        "kind":  "news",
+        "title":  "نشر التقرير السنوي للموسم الرياضي 2025–2026",
+        "body":  "أضاف موقع النادي صفحة للتقرير السنوي للموسم الرياضي 2025–2026 بتاريخ 30 سبتمبر 2026، تتضمن رابط تنزيل التقرير. لم تُنقل تفاصيل التقرير إلى التطبيق؛ يمكن مراجعة الوثيقة في المصدر.",
+        "image_url":  null,
+        "source_url":  "https://alwashmclub.sa/home/2026/09/30/التقرير-السنوي/",
+        "source_date":  "2026-09-30T16:17:19+03:00",
+        "verified_at":  "2026-11-02T09:00:00Z",
+        "published":  true,
+        "details":  {
+                        "category":  "أخبار النادي"
+                    }
+    },
+    {
+        "id":  "achievement-youth-football-2022",
+        "kind":  "achievement",
+        "title":  "شباب الوشم أبطال دوري مكتب شقراء",
+        "body":  "وثّق موقع النادي فوز فريق الشباب لكرة القدم ببطولة مكتب شقراء في ديسمبر 2022، بعد حسم الصدارة قبل نهاية المنافسة بجولتين. يختلف تاريخ الحدث المكتوب في الخبر عن تاريخ مسار صفحة الأرشيف في يونيو 2023.",
+        "image_url":  "assets/images/achievement_youth.jpg",
+        "source_url":  "https://alwashmclub.sa/home/2023/06/04/شباب-الوشم-أبطالًا-لدوري-مكتب-شقراء-لك/",
+        "source_date":  "2023-06-04T00:00:00+03:00",
+        "verified_at":  "2026-11-02T09:00:00Z",
+        "published":  true,
+        "details":  {
+                        "year":  "2022",
+                        "category":  "كرة القدم – شباب",
+                        "date_note":  "تاريخ الحدث داخل النص؛ مسار الأرشيف مؤرخ 4 يونيو 2023",
+                        "event_date":  "2022-12-14",
+                        "image_source_url": "https://alwashmclub.sa/home/wp-content/uploads/2023/06/IMG_0568-3.jpg"
+                    }
+    },
+    {
+        "id":  "achievement-junior-football-2022",
+        "kind":  "achievement",
+        "title":  "ناشئو الوشم أبطال دوري مكتب شقراء",
+        "body":  "وثّق موقع النادي تتويج فريق الناشئين لكرة القدم ببطولة مكتب شقراء في نوفمبر 2022، بعدما حسم البطولة قبل الجولة الأخيرة. تاريخ الحدث المذكور في النص هو 14 نوفمبر 2022، بينما صفحة الأرشيف مؤرخة في يونيو 2023.",
+        "image_url":  "assets/images/achievement_junior.jpg",
+        "source_url":  "https://alwashmclub.sa/home/2023/06/04/ناشئي-الوشم-أبطالًا-لدوري-مكتب-شقراء-ل/",
+        "source_date":  "2023-06-04T00:00:00+03:00",
+        "verified_at":  "2026-11-02T09:00:00Z",
+        "published":  true,
+        "details":  {
+                        "year":  "2022",
+                        "category":  "كرة القدم – ناشئون",
+                        "date_note":  "تاريخ الحدث داخل النص؛ مسار الأرشيف مؤرخ 4 يونيو 2023",
+                        "event_date":  "2022-11-14",
+                        "image_source_url": "https://alwashmclub.sa/home/wp-content/uploads/2023/06/IMG_0260.jpg"
+                    }
+    },
+    {
+        "id":  "match-20261029-alshoulla-alwashm",
+        "kind":  "match",
+        "title":  "الشعلة × الوشم",
+        "body":  "فاز الوشم على الشعلة بنتيجة 4–3 في المباراة التي أقيمت يوم 29 أكتوبر 2026، بحسب تقويم الاتحاد السعودي لكرة القدم. هذه نتيجة مؤرشفة مؤكدة وليست متابعة مباشرة.",
+        "image_url":  null,
+        "source_url":  "https://www.saff.com.sa/calendar.php?calendar_date=2026-10-29",
+        "source_date":  null,
+        "verified_at":  "2026-11-02T09:00:00Z",
+        "published":  true,
+        "details":  {
+                        "home":  "الشعلة",
+                        "away":  "الوشم",
+                        "competition":  "دوري الدرجة الثانية",
+                        "season":  "2026–2027",
+                        "kickoff":  "2026-10-29T15:10:00+03:00",
+                        "venue":  "ملعب نادي الشعلة (الخرج)",
+                        "status":  "finished",
+                        "home_score":  3,
+                        "away_score":  4,
+                        "season_source_url":  "https://www.saff.com.sa/news.php?id=4215"
+                    }
+    },
+    {
+        "id":  "match-20261108-alwashm-alliwa",
+        "kind":  "match",
+        "title":  "الوشم × اللواء",
+        "body":  "موعد منشور لدى الاتحاد السعودي لكرة القدم. راجع المصدر للتحقق من أي تعديل.",
+        "image_url":  null,
+        "source_url":  "https://www.saff.com.sa/team.php?id=24",
+        "source_date":  null,
+        "verified_at":  "2026-11-02T09:00:00Z",
+        "published":  true,
+        "details":  {
+                        "home":  "الوشم",
+                        "away":  "اللواء",
+                        "competition":  "دوري الدرجة الثانية",
+                        "season":  "2026–2027",
+                        "kickoff":  "2026-11-08T15:15:00+03:00",
+                        "venue":  "ملعب نادي الوشم (شقراء)",
+                        "status":  "scheduled",
+                        "home_score":  null,
+                        "away_score":  null
+                    }
+    },
+    {
+        "id":  "match-20261114-alintisar-alwashm",
+        "kind":  "match",
+        "title":  "الانتصار × الوشم",
+        "body":  "موعد منشور لدى الاتحاد السعودي لكرة القدم. راجع المصدر للتحقق من أي تعديل.",
+        "image_url":  null,
+        "source_url":  "https://www.saff.com.sa/team.php?id=24",
+        "source_date":  null,
+        "verified_at":  "2026-11-02T09:00:00Z",
+        "published":  true,
+        "details":  {
+                        "home":  "الانتصار",
+                        "away":  "الوشم",
+                        "competition":  "دوري الدرجة الثانية",
+                        "season":  "2026–2027",
+                        "kickoff":  "2026-11-14T15:40:00+03:00",
+                        "venue":  "ملعب نادي الإنتصار (رابغ)",
+                        "status":  "scheduled",
+                        "home_score":  null,
+                        "away_score":  null
+                    }
+    }
+]
