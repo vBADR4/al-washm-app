@@ -7,6 +7,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.47.4'
@@ -16,4 +22,6 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test
       - run: flutter analyze
       - run: flutter test
+      - run: python tool/saff_import.py --self-test
+      - run: python tool/build_content.py --check
       - run: node tool/import_content.mjs --validate

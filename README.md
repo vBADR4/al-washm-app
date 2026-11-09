@@ -1,156 +1,225 @@
-# الوشم — تطبيق للمشجعين
+# Al Washm Club Fan App
 
-مشروع Flutter جديد اسمه `alwashm_app` داخل مجلد العمل `scout_note`. تطبيق عربي باتجاه RTL، بهوية مستمدة من شعار نادي الوشم في شقراء، وخط تاجوال المضمّن محليًا. هذا مشروع مستقل للمشجعين، وليس تطبيقًا رسميًا معتمدًا من النادي.
+An Arabic Flutter application for supporters of Al Washm Saudi Club. It brings club news, fixtures, results, standings, player information, club history and merchandise into a mobile interface with right-to-left layout and bundled Tajawal fonts. This is an independent fan application.
 
-## التشغيل على Windows وVS Code
+The Flutter package is `alwashm_app`, version `1.0.0+1`. Android, iOS and web project files are included. The main delivery target is Android; the web version is useful for previewing the same mobile layout.
 
-النسخة المستخدمة أثناء التنفيذ: Flutter **3.47.4** وDart **3.13.3**. افتح هذا المجلد في VS Code وثبّت إضافتي Dart وFlutter.
+## Features
+
+- Home page with news, the current match state, an upcoming-match countdown and the latest result.
+- Fixtures and results by season, with match details, source links and available goalscorer information.
+- League standings with Al Washm highlighted, optional full statistics and source verification times.
+- Documented player information, club history, achievements, photo albums and club contact links.
+- Product catalogue with images, prices and availability; purchases open an external Blue Store link.
+- Administrator tools for editing content, standings and products, including image upload and draft/published states.
+- System sharing and calendar integration for confirmed future fixtures.
+- Bundled content for use without a backend, local administration for demonstrations, and cached published content when a configured backend becomes unavailable.
+
+Connected mode uses Supabase Auth, PostgreSQL and Storage. Fans can read published content without creating an account. Editing requires an approved administrator account enforced by database policies.
+
+## Requirements
+
+| Requirement | Purpose |
+| --- | --- |
+| Flutter **3.47.4** with Dart **3.13.3** | Development toolchain verified for this project and pinned in its Flutter CI workflow. `pubspec.yaml` requires Dart `^3.13.3`. |
+| Android Studio, Android SDK, Android SDK Platform-Tools and a compatible JDK | Building and running Android; the project compiles Java/Kotlin for Java 17. Use `flutter doctor -v` to check the installed toolchain. |
+| Android emulator or Android phone with USB debugging | Running and reviewing the application. |
+| Git | Cloning and version control. |
+| Chrome | Optional web preview. |
+| Supabase project | Optional connected content, authentication and image storage. |
+| Python 3.11+ and Node.js 20+ | Optional content import and validation tools; these are not required by the installed Android app. |
+
+iOS builds require macOS and Xcode. They cannot be built or signed on Windows.
+
+## Setup and Quick Start
+
+Open the project directory that contains `pubspec.yaml`, then run:
 
 ```powershell
-Set-Location -LiteralPath 'C:\Users\bader\Desktop\flutter\flutter_application_1\scout_note'
+flutter --version
+flutter doctor -v
 flutter pub get
+flutter devices
+```
+
+To obtain the project on another computer, accept the repository invitation first, then clone it with an authenticated GitHub account:
+
+```powershell
+git clone https://github.com/vBADR4/al-washm-app.git
+cd al-washm-app
+flutter pub get
+```
+
+For a local demonstration, use a device ID from `flutter devices`:
+
+```powershell
+flutter run -d <ANDROID_DEVICE_ID>
+```
+
+For a browser preview:
+
+```powershell
 flutter run -d chrome
 ```
 
-يفتح الأمر معاينة يمكن تصغيرها إلى مقاس هاتف عبر أدوات المطور. Android هو المستهدف الأساسي؛ دعم الويب مضاف لتسهيل استعراض الواجهات على Windows.
+Without Supabase definitions, the app reads `assets/data/content.json` and clearly labels itself as a local demonstration. Local administrator changes are stored on that device only. Clearing application data or uninstalling the app removes those changes.
 
-للتشغيل على هاتف Android أو محاكي:
+## Application Deployment Method
+
+### Run on Android
+
+1. Install the Android SDK through Android Studio. Check `flutter doctor -v`, resolve its Android toolchain findings and accept the SDK licenses with `flutter doctor --android-licenses` if requested.
+2. Start an emulator in Android Studio, or enable Developer options and USB debugging on a phone, connect it and approve its debugging prompt.
+3. From the project root, run `flutter pub get` and `flutter devices`.
+4. Replace `<ANDROID_DEVICE_ID>` with the listed emulator or phone ID:
 
 ```powershell
-flutter doctor -v
-flutter devices
-flutter run -d DEVICE_ID
+flutter run -d <ANDROID_DEVICE_ID>
 ```
 
-استبدل `DEVICE_ID` بالمعرّف الذي يظهر في `flutter devices`. من Android Studio → SDK Manager → SDK Tools ثبّت **Android SDK Command-line Tools (latest)** إذا أظهر doctor أنها ناقصة، ثم:
+To list and start an existing emulator from the terminal:
 
 ```powershell
-flutter doctor --android-licenses
 flutter emulators
+flutter emulators --launch <EMULATOR_ID>
 ```
 
-يمكن تشغيل محاكي من Android Studio Device Manager، أو توصيل هاتف مع تفعيل USB debugging. لقبول الرخص اقرأها بنفسك وأجب من الطرفية.
+### Configure the Database Connection
 
-لبناء APK تجريبي:
+Database configuration is optional for a local demonstration. For connected operation, obtain the Supabase Project URL and **publishable key** from the project owner or from your own Supabase project. Create a local configuration file without overwriting an existing one:
+
+```powershell
+if (-not (Test-Path -LiteralPath config/supabase.local.json)) {
+  Copy-Item -LiteralPath config/supabase.example.json -Destination config/supabase.local.json
+}
+```
+
+Edit `config/supabase.local.json`:
+
+```json
+{
+  "SUPABASE_URL": "https://YOUR_PROJECT_REF.supabase.co",
+  "SUPABASE_PUBLISHABLE_KEY": "YOUR_PUBLISHABLE_KEY"
+}
+```
+
+Pass this file at run time or build time:
+
+```powershell
+flutter run -d <ANDROID_DEVICE_ID> --dart-define-from-file=config/supabase.local.json
+```
+
+The app uses HTTPS and a public client key. Do not place a database password, administrator password, secret key or `service_role` key in Flutter, in this JSON file or in Git. The local JSON file is excluded by `.gitignore`; the committed example contains placeholders. Build definitions are compiled into the application, so only client-safe values belong there. See the [official Supabase Flutter quickstart](https://supabase.com/docs/guides/getting-started/quickstarts/flutter).
+
+The existing backend setup is documented in [Supabase Setup](docs/SUPABASE.md). For a **new, separate database**, run [schema.sql](supabase/schema.sql) as the database owner, followed by [products.sql](supabase/products.sql) and [seed.sql](supabase/seed.sql). Keep `public` available to the Data API, retain Row Level Security and keep `private` outside exposed schemas. The schema creates the content table, access policies, administrator membership checks and the `club-media` image bucket. Create an Auth user and approve its UUID using [admin_setup.example.sql](supabase/admin_setup.example.sql); account creation alone does not grant editing permissions. Follow the existing-database upgrade instructions in the setup guide if applicable.
+
+Automatic fixture and standings updates additionally require the server components described in [SAFF Synchronization](docs/SAFF_SYNC.md) and [SAFF+ Match Tracking](docs/SAFF_PLUS.md): `saff_refresh.sql`, `live_matches.sql`, `live_health.sql`, the corresponding Edge Functions and their schedules. They are separate from the Flutter build. Use those guides when provisioning a new backend; running the client with a URL and key does not deploy server functions.
+
+The project pins `supabase_flutter` to **2.18.3**. Do not apply the [Supabase Flutter v3 migration](https://supabase.com/changelog/supabase-flutter-v3) without reviewing its breaking changes and testing the application.
+
+### Build and Install an APK
+
+Build an APK for a local demonstration:
 
 ```powershell
 flutter build apk --debug
 ```
 
-الملف المتوقع بعد نجاح الأمر: `build/app/outputs/flutter-apk/app-debug.apk`. إصدار النشر والتوقيع ومعلومات المتجر يحتاج إعداد مالك المشروع؛ لا توجد مفاتيح توقيع إنتاجية داخل المستودع.
+Output: `build/app/outputs/flutter-apk/app-debug.apk`.
 
-بُني APK وثُبت وفُتح على المحاكي الموجود بنجاح أثناء التنفيذ. [صورة الرئيسية على Android](docs/screenshots/android_home.png)، و[نتائج الفحص وحدوده](docs/VERIFICATION.md). شُغل أيضًا بناء الويب وفُحصت معاينته بصريًا في Chrome.
-
-مجلد iOS مولّد ومجهّز بالمكتبات ووصف إذن اختيار الصور. البناء والتوقيع والاختبار على iPhone يحتاج macOS وXcode؛ لم يجرِ اختباره على Windows.
-
-## الوضع المحلي
-
-بدون إعدادات Supabase يعمل التطبيق مباشرة من `assets/data/content.json`. شريط ظاهر يوضح أنه **غير متصل بالخادم**. لا يوجد تسجيل مشجع ولا حساب مطلوب للتصفح.
-
-من أيقونة إدارة المحتوى افتح **بدء تجربة الإدارة المحلية** لتجربة CRUD. التعديلات والصور تُحفظ على الجهاز بواسطة SharedPreferences، ولا تُرسل إلى خادم أو أجهزة أخرى. المسودات لا تظهر في أقسام الجمهور. زر استعادة المحتوى الأصلي يحذف تعديلات التجربة المحلية بعد تأكيد داخل الواجهة.
-
-رفع الصور في التجربة يحفظها محليًا؛ اختر صورًا صغيرة لأن هذه التجربة ليست بديلًا عن تخزين الصور السحابي. إعادة تثبيت التطبيق أو مسح بياناته يفقد التعديلات المحلية.
-
-## الصفحات
-
-- الرئيسية: أخبار موثقة، المباراة القادمة المؤرخة فقط، وآخر نتيجة منتهية مؤكدة عند وجودها.
-- المباريات: القادمة والسابقة والكل؛ المنافس والبطولة والموسم والموعد والملعب وحالة المباراة والنتيجة الموثقة.
-- الفريق: قائمة اللاعبين وتفاصيلهم عند توفر قائمة محدثة. تظهر حالة فارغة بدل اختراع أسماء.
-- النادي: التاريخ والتواصل والإنجازات وألبومات الصور وروابط الفيديو ومصادر المحتوى.
-- المسؤول: الأخبار والمباريات واللاعبون والإنجازات والألبومات والفيديو ومعلومات النادي. إضافة وتعديل وحذف ورفع صور وحفظ مسودات ونشر بعد تأكيد مراجعة المصدر.
-
-يظهر تاريخ المصدر وآخر تحقق في التفاصيل. الأخبار القديمة تحمل علامة أرشيف. الموعد المنقضي بلا نتيجة لا يتحول آليًا إلى مباراة منتهية، ولا يُعدّ نتيجة مؤكدة. لا توجد نتيجة مباشرة أو إشعارات أهداف.
-
-## ربط Supabase
-
-لم يكن هناك مشروع Supabase متصل أثناء التنفيذ. لا يوجد ادعاء بنجاح دخول أو حفظ سحابي أو اختبار سياسات RLS على خادم فعلي. أكمل الربط بحسب [تعليمات Supabase](docs/SUPABASE.md):
-
-1. على مشروع جديد شغّل `supabase/schema.sql` من SQL Editor بدور المالك. المخطط يتضمن RLS وGRANT صريحة وStorage للصور العامة.
-2. استورد البذور الموثقة وفق أداة المحتوى أدناه.
-3. أنشئ حساب المسؤول من Authentication في لوحة Supabase، ثم اعتمده بتعديل وتشغيل `supabase/admin_setup.example.sql` من SQL Editor. التطبيق لا ينشئ المسؤول ولا يمنح صلاحيات ذاتية.
-4. انسخ الإعداد النموذجي:
+Build a release-mode APK using the configured backend:
 
 ```powershell
-Copy-Item -LiteralPath config/supabase.example.json -Destination config/supabase.local.json
+flutter build apk --release --dart-define-from-file=config/supabase.local.json
 ```
 
-ضع **Project URL** و**Publishable key** فقط في الملف المحلي ثم:
+Output: `build/app/outputs/flutter-apk/app-release.apk`. Omit `--dart-define-from-file` to build the local demonstration. To install the release APK on a connected device using Android Platform-Tools:
 
 ```powershell
-flutter run -d DEVICE_ID --dart-define-from-file=config/supabase.local.json
+adb -s <ANDROID_DEVICE_ID> install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 
-للمعاينة على Chrome استخدم `-d chrome`. لا تحتاج مفاتيح Secret أو `service_role` أو كلمة مرور قاعدة البيانات داخل التطبيق. الملف المحلي والنسخ الاحتياطية ومفاتيح التوقيع مستبعدة من Git. التطبيق يرفض مفاتيح Secret وJWT بدور service_role عند التهيئة.
+**Signing status:** `android/app/build.gradle.kts` currently signs release builds with the development debug key. This supports evaluation on a device. Before distribution through an app store, configure an owner-controlled release keystore and signing configuration using the [official Android deployment guide](https://docs.flutter.dev/deployment/android). Keystores, signing passwords and `key.properties` must remain outside Git. APKs and other generated build outputs are excluded from this source repository.
 
-المشجع يقرأ المنشور فقط، والمستخدم المسجل العادي لا يعدّل. التعديل والتحكم بالصور مقيدان في RLS بعضوية جدول خاص لا يملك العميل صلاحية تغييره. إخفاء الأزرار ليس أساس الحماية. اترك مخطط `private` خارج Exposed schemas.
+### Verification Status
 
-عند وجود إعدادات صحيحة يقرأ التطبيق قاعدتنا فقط، ويحتفظ بنسخة من **المحتوى المنشور** للاستخدام عند تعذر الاتصال؛ لا تُحفظ المسودات في الكاش العام. الكاش منفصل لكل مشروع. يظهر تنبيه عند فشل الاتصال، وصورة بديلة عند تعذر تحميل الصور. عمليات الحفظ السحابي لا تتحول إلى حفظ محلي صامت عند انقطاع الشبكة.
+The existing [Verification Record](docs/VERIFICATION.md), [Store Verification](docs/STORE.md) and [SAFF+ Verification](docs/SAFF_PLUS.md) describe checks performed on **8 November 2026**, including Flutter tests, web/Android debug builds, database policies and connected HTTP operations. These records distinguish actual source responses from synthetic live-match test data. A running live-match clock was tested with synthetic data; the source confirmed no active match during the recorded check. iOS signing and production Android signing are not verified by those checks.
 
-## المصادر وتحديث المحتوى
+Handover checks performed on **9 November 2026**, using Flutter **3.47.4** and Dart **3.13.3** on Windows:
 
-المصادر الأساسية: [موقع النادي](https://alwashmclub.sa/home/) و[صفحة الوشم لدى الاتحاد السعودي](https://www.saff.com.sa/team.php?id=24). التفاصيل وروابط الأخبار والصور وتواريخها ونتيجة فحص API/RSS في [سجل المصادر](docs/SOURCES.md).
+| Check | Result |
+| --- | --- |
+| `flutter pub get` | Passed using the committed dependency constraints. |
+| Dart formatting and `flutter analyze` | Passed; no formatting changes or analysis issues. |
+| `flutter test` | All **57** tests passed. |
+| Python importer and synchronization self-tests | All **15** tests passed. |
+| Content generation check and Node content validation | Passed for the **246** bundled records. |
+| Node Edge Function parser and handler tests | All **24** tests passed using local fixtures and mocked responses. |
+| Anonymous Supabase published-content read | Passed over HTTPS with the local publishable-key configuration. |
 
-تاريخ المراجعة **2 نوفمبر 2026**. لا نستخدم جدول موقع النادي 2023–2024 كموسم حالي. الأخبار المؤرشفة ليست أخبارًا جديدة، وقائمة الفريق غير المؤكدة تبقى فارغة. البيانات الموثقة في البذور لقطة بتاريخ المراجعة، وليست بثًا حيًا.
+No Android phone or emulator was connected during these checks, so installation and interactive execution on Android were not retested for this handover. Production signing and iOS deployment were not tested. The backend read check did not modify database records.
 
-طبقة الاستيراد في `tool/import_content.mjs` منفصلة عن Flutter. لا يجلب التطبيق صفحات النادي أو الاتحاد عند كل فتح. راجع أوامر الأداة:
+## Actual Project Folders
+
+The table describes the folders present in this repository. Application Dart files are stored directly in `lib/`; this project does not use separate `models/`, `services/` or `screens/` directories.
+
+| Folder | Actual contents and purpose |
+| --- | --- |
+| `lib/` | Application source: `main.dart` initializes storage and optional Supabase; `app.dart` provides navigation; `data.dart` handles content, persistence and backend access; `screens.dart` and `widgets.dart` build the interface; the remaining files implement administration, standings, live matches, products, sharing/calendar features, club identity and team logos. |
+| `assets/data/` | Bundled JSON content, football and club snapshots, plus the legacy snapshot used for local-data migration. |
+| `assets/fonts/` | Tajawal Regular and Bold fonts and their license. |
+| `assets/images/` | App/club image assets; `club/` contains club media and `teams/` contains team logos. |
+| `android/` | Android Gradle project, manifest, Kotlin entry point and launcher resources. |
+| `ios/` | iOS Runner project, platform configuration and image assets. |
+| `web/` | Flutter web entry page, manifest and icons. |
+| `config/` | Committed Supabase configuration example; the real `*.local.json` files are ignored. |
+| `supabase/` | Database schema, seed data, upgrade scripts, scheduling scripts and administrator setup example. |
+| `supabase/functions/saff-refresh/` | Hosted current-season fixture/standings importer, parser and Node tests. |
+| `supabase/functions/saff-live/` | Hosted match-state importer, parser, handler and Node tests. |
+| `supabase/tests/` | SQL checks for content policies, products, hosted refresh and match tracking. |
+| `test/` | Flutter tests covering content migration, navigation, layouts, standings, live matches, refresh and store behavior. |
+| `tool/` | Python, Node.js and PowerShell tools for importing/validating content and generating icons. |
+| `docs/` | Backend, import, store and source documentation; JSON content counts and verification records. |
+| `docs/screenshots/` | Android and web screenshots from recorded interface reviews, including redesign and store previews. |
+| `.github/workflows/` | Flutter checks and an optional, manually triggered SAFF synchronization workflow requiring server-side repository secrets. |
+| `.vscode/` | Shared VS Code launch configurations. |
+
+Local working folders such as `build/`, `.dart_tool/`, `.idea/`, `.backups/` and `imported/` contain generated files, IDE state, backups or downloaded source caches. They are intentionally excluded from Git. `.git/` stores local version history and is not an application folder. The root also contains `pubspec.yaml`, the committed dependency lockfile and Dart analysis settings.
+
+## Content, Sources and Limitations
+
+The bundled dataset is a reviewed snapshot rather than a guarantee of current results. Its documented initial content has **246 records**: 225 matches across eight seasons, eight standings tables, six documented players, two news items, two achievements, one album and two club information/link records. See [Content Counts](docs/CONTENT_COUNTS.json). The six players are a documented subset, not a complete registered squad. The store contains no seeded demonstration products.
+
+Match state requires explicit source evidence; passing kickoff time does not manufacture a score or mark a match as live. Connected clients attempt refreshes while visible, but source availability and server schedules determine freshness. There are no goal push notifications. External checkout takes place outside the application.
+
+Source documentation: [Football](docs/FOOTBALL_SOURCES.md), [Club News, Players and Images](docs/CLUB_CONTENT_SOURCES.md), and [Club History](docs/SOURCES.md). Screenshots of temporary test products in the verification documents are historical; those products were removed after testing.
+
+No separate analysis and design report was found in the supplied project. The technical documents already present in `docs/` are linked above; they are not presented as a substitute for an academic report.
+
+## Development Checks
+
+Run these from the project root:
 
 ```powershell
-node tool/import_content.mjs --help
-node tool/import_content.mjs --validate
-node tool/import_content.mjs --seed-sql --output supabase/seed.sql
-```
-
-بعد مراجعة الناتج شغّل `supabase/seed.sql` في SQL Editor بعد `schema.sql`. يتضمن 8 سجلات موثقة، ويحافظ `ON CONFLICT DO NOTHING` على تعديلات المسؤول عند تكرار الاستيراد. الصور التاريخية المضمّنة لها روابط الأصل في سجل المصادر؛ الصور الجديدة تُرفع من الإدارة إلى Supabase Storage بعد الربط.
-
-لجلب RSS إلى ملف مسودات منفصل:
-
-```powershell
-node tool/import_content.mjs --fetch-rss --output imported/news-drafts.json
-node tool/import_content.mjs --input imported/news-drafts.json --validate
-node tool/import_content.mjs --input imported/news-drafts.json --seed-sql --output imported/news-drafts.sql
-```
-
-نجح اختبار الاتصال وقراءة RSS وقت التنفيذ، لكنه أعاد **صفر أخبار**؛ لا يعني ذلك وجود أخبار حديثة جاهزة. كل خبر مستورد يبدأ غير موثّق وغير منشور حتى يراجعه المسؤول. لا توجد مهمة تحديث مجدولة فعالة. مواعيد المباريات والنتائج واللاعبون تُحدّث يدويًا من مصدر موثّق إلى أن تتوفر قناة آلية يمكن اختبارها. RSS للأخبار لا يوفّر نتائج مباشرة أو قائمة لاعبين. راجع [دليل الاستيراد](docs/IMPORT.md) لتفاصيل الحماية والاختبار.
-
-زر التحديث في التطبيق يعيد تحميل المحتوى من Supabase فقط؛ لا يشغّل استيرادًا من المواقع ولا مؤقتًا لمتابعة الأهداف. لا توجد مهمة مجدولة فعّالة دون إعداد خادم واختبارها.
-
-## الاختبارات
-
-```powershell
+dart format --output=none --set-exit-if-changed lib test
 flutter analyze
 flutter test
+py tool/saff_import.py --self-test
+py tool/saff_sync.py --self-test
+py tool/build_content.py --check
 node tool/import_content.mjs --validate
-```
-
-تغطي اختبارات Flutter التنقل العربي ومقاسات الهاتف وتكبير النص وتفاصيل المحتوى والتوقيت السعودي وعدم اختراع نتيجة، والتحرير المحلي واستمرار الحفظ وحجب المسودات. اختبارات العميل بمحاكاة الاستجابات لا تعادل اختبار RLS على قاعدة فعلية.
-
-بعد الربط شغّل `supabase/tests/rls.sql` كاملًا على مشروع اختبار من SQL Editor. ينشئ هويات وبيانات داخل transaction ثم يعمل rollback. أكمل اختبار الدخول ورفع الصور ورفض مستخدم عادي وإلغاء دور المسؤول عبر API. خطوات التحقق في توثيق Supabase. نتائج التنفيذ الفعلية وحدوده في [سجل التحقق](docs/VERIFICATION.md).
-
-## GitHub والنسخة الاحتياطية
-
-قبل الاستبدال حُفظت **257 ملفًا** في `.backups/pre_alwashm_20261102_122222` وتحقق تطابقها بـSHA-256. يحتوي `backup-manifest.json` داخل النسخة على البصمات. النسخة تحفظ ملفات القرص وقت التنفيذ، ومنها الملفات غير الموجودة في Git؛ لا تعتمد على Git للاسترجاع. لم يوجد مستودع Git قبل الاستبدال. احتُفظ بالأسرار المحلية في مواضعها دون عرض محتواها.
-
-لا ترفع مجلد `.backups`؛ قد يتضمن بيانات المشروع القديم وإعداداته المحلية. لم يُنشر المستودع أو تُنشأ عملية دفع إلى GitHub. راجع الملفات قبل أول commit:
-
-```powershell
-git status --short
+node --test supabase/functions/saff-refresh/parser_test.mjs supabase/functions/saff-live/parser_test.mjs supabase/functions/saff-live/handler_test.mjs
 git diff --check
-git add .
-git diff --cached --stat
-git commit -m "Build Alwashm fan app"
 ```
 
-ثم أنشئ مستودعًا فارغًا في حسابك وأضف عنوانه الحقيقي:
+See [Import Instructions](docs/IMPORT.md) before fetching fresh source data or generating SQL. Database tests belong on an appropriate test project and use transaction rollback. The optional GitHub synchronization workflow requires `SUPABASE_URL` and `SUPABASE_SECRET_KEY` as **repository secrets**; it is separate from the existing hosted Supabase schedules.
 
-```powershell
-git remote add origin https://github.com/YOUR_ACCOUNT/alwashm_app.git
-git push -u origin main
-```
+## Repository Hygiene
 
-لا تنفذ push قبل مراجعة الملفات والإعدادات. ملف CI مرفق لتشغيل التحليل والاختبارات على GitHub Actions؛ نجاحه هناك يحتاج رفع المستودع أولًا.
+Before the GitHub handover, the existing 110 tracked files, 142 new publication candidates and all reachable history (one earlier commit with 99 unique file blobs) were reviewed for credentials and generated output. No real credentials were found in that review; credential-like matches were test fixtures. No history rewrite was required.
 
-## تنظيم الملفات
+`.gitignore` excludes environment files, local Supabase settings, service configuration files, signing keys and properties, APK/AAB/IPA files, generated build folders, caches and local backups. The committed configuration examples contain placeholders. Changes to ignore rules also cover Kotlin build state generated during the Android build.
 
-`lib/app.dart` للتنقل والثيم، `screens.dart` لصفحات الجمهور، `widgets.dart` للعناصر المشتركة، `data.dart` للمحتوى والكاش وSupabase، `admin.dart` للإدارة، و`main.dart` للتهيئة. `supabase/` للإعداد والصلاحيات، `assets/data/` للبذور، `tool/` للاستيراد، و`docs/` للتوثيق.
+## Access for Academic Review
 
-شعار النادي وصوره مقتبسة من المصادر المنسوبة إليه ولا تعني تصريحًا تجاريًا أو اعتمادًا رسميًا. رخصة خط Tajawal مضمّنة في `assets/fonts/OFL.txt`.
+For a private GitHub repository, its owner can open **Settings → Collaborators → Add people**, enter the instructor's GitHub username or email, and send an invitation. The instructor must accept the invitation while signed in to the invited GitHub account before the repository and README links will open. A source-code invitation does not grant access to the Supabase dashboard or an administrator login inside the application.

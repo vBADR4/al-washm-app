@@ -3,6 +3,8 @@ import 'package:image_picker/image_picker.dart';
 
 import 'data.dart';
 import 'widgets.dart';
+import 'standings_editor.dart';
+import 'product_editor.dart';
 
 String _friendly(Object error) => error is StateError
     ? error.message.toString()
@@ -175,6 +177,25 @@ class _AdminScreenState extends State<AdminScreen> {
                       ),
                     ],
                   ] else ...[
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(
+                          Icons.storefront_rounded,
+                          color: ClubColors.orange,
+                        ),
+                        title: const Text('إدارة المنتجات'),
+                        subtitle: const Text(
+                          'إضافة المنتجات والصور والأسعار والنشر',
+                        ),
+                        trailing: const Icon(Icons.chevron_left_rounded),
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                ProductManagementScreen(repository: repo),
+                          ),
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: 12),
                     DropdownButtonFormField<String>(
                       initialValue: _kind,
@@ -182,6 +203,7 @@ class _AdminScreenState extends State<AdminScreen> {
                         labelText: 'نوع المحتوى',
                       ),
                       items: contentKinds.entries
+                          .where((entry) => entry.key != 'product')
                           .map(
                             (e) => DropdownMenuItem(
                               value: e.key,
@@ -298,13 +320,13 @@ class _Notice extends StatelessWidget {
     margin: const EdgeInsets.only(bottom: 16),
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: error ? const Color(0xFFFFE6E6) : const Color(0xFFFFF0DF),
+      color: error ? const Color(0xFF512B3B) : ClubColors.surface,
       borderRadius: BorderRadius.circular(14),
     ),
     child: Text(
       text,
       style: TextStyle(
-        color: error ? Colors.red.shade900 : const Color(0xFF744116),
+        color: error ? const Color(0xFFFFC0BE) : ClubColors.text,
       ),
     ),
   );
@@ -316,6 +338,9 @@ const _kindFields = <String, Map<String, String>>{
     'away': 'الفريق الضيف',
     'competition': 'البطولة',
     'season': 'الموسم',
+    'round': 'الجولة',
+    'home_logo': 'رابط شعار صاحب الأرض (اختياري)',
+    'away_logo': 'رابط شعار الضيف (اختياري)',
     'kickoff': 'الموعد بتوقيت السعودية (2026-11-03 15:15)',
     'venue': 'الملعب',
     'home_score': 'أهداف المستضيف',
@@ -325,8 +350,21 @@ const _kindFields = <String, Map<String, String>>{
     'number': 'رقم القميص',
     'position': 'المركز',
     'season': 'الموسم المؤكد للقائمة',
+    'roster_evidence_url': 'رابط إعلان حديث يثبت الانتماء للفريق',
+    'photo_source_url': 'مصدر صورة اللاعب (اختياري)',
+    'photo_license': 'حق استخدام الصورة أو تصريحها (اختياري)',
     'nationality': 'الجنسية',
     'birth_date': 'تاريخ الميلاد (اختياري)',
+  },
+  'standings': {
+    'competition': 'البطولة',
+    'season': 'الموسم',
+    'group': 'المجموعة',
+  },
+  'news': {
+    'category': 'تصنيف الخبر',
+    'photo_source_url': 'مصدر صورة الخبر (اختياري)',
+    'photo_license': 'حق استخدام الصورة أو تصريحها (اختياري)',
   },
   'achievement': {'year': 'سنة الإنجاز'},
   'album': {'images': 'روابط صور الألبوم؛ كل رابط HTTPS في سطر'},
@@ -338,10 +376,15 @@ const _kindFields = <String, Map<String, String>>{
     'phone': 'هاتف التواصل',
     'email': 'البريد الإلكتروني',
     'website': 'الموقع الإلكتروني',
+    'social_x_url': 'رابط حساب X (اختياري)',
+    'social_x_evidence_url': 'رابط إثبات ارتباط حساب X بالنادي',
+    'social_instagram_url': 'رابط Instagram (اختياري)',
+    'social_instagram_evidence_url': 'رابط إثبات ارتباط Instagram بالنادي',
   },
 };
 const _statusLabels = <String, String>{
   'scheduled': 'مجدولة',
+  'live': 'جارية — نتيجة مؤقتة',
   'finished': 'انتهت — نتيجة مؤكدة',
   'postponed': 'مؤجلة',
   'cancelled': 'ملغاة',
@@ -367,6 +410,7 @@ class _ContentEditorState extends State<ContentEditor> {
   final _fields = <String, TextEditingController>{};
   late bool _published, _verified;
   late String _status;
+  List<Map<String, dynamic>> _standingRows = [];
   bool _busy = false;
   String? _error;
   String get kind => widget.item?.kind ?? widget.kind;
@@ -374,6 +418,9 @@ class _ContentEditorState extends State<ContentEditor> {
   void initState() {
     super.initState();
     final item = widget.item;
+    _standingRows = (item?.details['rows'] as List? ?? [])
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
     final base = <String, String>{
       'title': item?.title ?? '',
       'body': item?.body ?? '',
@@ -388,6 +435,26 @@ class _ContentEditorState extends State<ContentEditor> {
     }
     for (final key in (_kindFields[kind] ?? {}).keys) {
       String text = item?.value(key) ?? '';
+      if (kind == 'club' && key.startsWith('social_')) {
+        final links = (item?.details['social_links'] as List? ?? [])
+            .whereType<Map>();
+        final instagram = key.startsWith('social_instagram_');
+        final link = links.where((link) {
+          final url = Uri.tryParse(link['url']?.toString() ?? '');
+          return instagram
+              ? (url?.host.contains('instagram.com') ?? false)
+              : ([
+                  'x.com',
+                  'twitter.com',
+                  'www.x.com',
+                  'www.twitter.com',
+                ].contains(url?.host));
+        }).firstOrNull;
+        text =
+            link?[key.endsWith('_evidence_url') ? 'evidence_url' : 'url']
+                ?.toString() ??
+            text;
+      }
       if (key == 'images') {
         text = (item?.details['images'] as List? ?? []).join('\n');
       }
@@ -419,6 +486,9 @@ class _ContentEditorState extends State<ContentEditor> {
 
   String? _validate(String key, String value) {
     if (key == 'title' && value.isEmpty) return 'أدخل العنوان';
+    if (key.startsWith('social_') && value.isNotEmpty && !https(value)) {
+      return 'أدخل رابط HTTPS';
+    }
     if (key == 'source_url' &&
         ((_published && value.isEmpty) ||
             (value.isNotEmpty && !https(value)))) {
@@ -441,8 +511,14 @@ class _ContentEditorState extends State<ContentEditor> {
           value.isEmpty) {
         return 'هذا الحقل مطلوب';
       }
+      if (key == 'round' &&
+          value.isNotEmpty &&
+          (int.tryParse(value) == null || int.parse(value) < 1)) {
+        return 'رقم الجولة يجب أن يكون موجبًا';
+      }
       if (key == 'kickoff') {
-        if (value.isEmpty && ['scheduled', 'finished'].contains(_status)) {
+        if (value.isEmpty &&
+            ['scheduled', 'live', 'finished'].contains(_status)) {
           return 'موعد المباراة مطلوب';
         }
         if (value.isNotEmpty && _parseKickoff(value) == null) {
@@ -450,17 +526,17 @@ class _ContentEditorState extends State<ContentEditor> {
         }
       }
       if (['home_score', 'away_score'].contains(key)) {
-        if (_status == 'finished' &&
+        if (['live', 'finished'].contains(_status) &&
             (int.tryParse(value) == null || int.parse(value) < 0)) {
           return 'النتيجة المؤكدة مطلوبة: عدد صحيح غير سالب';
         }
-        if (_status != 'finished' && value.isNotEmpty) {
-          return 'النتيجة مسموحة للمباراة المنتهية فقط';
+        if (!['live', 'finished'].contains(_status) && value.isNotEmpty) {
+          return 'النتيجة متاحة للمباراة الجارية أو المنتهية فقط';
         }
       }
     }
     if (kind == 'player' &&
-        ['number', 'position', 'season'].contains(key) &&
+        ['season', 'roster_evidence_url'].contains(key) &&
         _published &&
         value.isEmpty) {
       return 'أدخل بيانات القائمة المؤكدة قبل النشر';
@@ -474,6 +550,23 @@ class _ContentEditorState extends State<ContentEditor> {
     if (kind == 'achievement' && key == 'year' && _published && value.isEmpty) {
       return 'سنة الإنجاز مطلوبة';
     }
+    if (kind == 'standings' &&
+        _published &&
+        ['competition', 'season', 'group'].contains(key) &&
+        value.isEmpty) {
+      return 'هذا الحقل مطلوب قبل النشر';
+    }
+    if ([
+          'home_logo',
+          'away_logo',
+          'roster_evidence_url',
+          'photo_source_url',
+        ].contains(key) &&
+        value.isNotEmpty &&
+        !https(value) &&
+        !value.startsWith('assets/')) {
+      return 'أدخل رابط HTTPS موثّقًا';
+    }
     if (key == 'url' && (!https(value))) return 'أدخل رابط الفيديو HTTPS';
     if (key == 'images' &&
         value.isNotEmpty &&
@@ -483,6 +576,7 @@ class _ContentEditorState extends State<ContentEditor> {
               (s) =>
                   s.trim().isNotEmpty &&
                   !https(s.trim()) &&
+                  !s.trim().startsWith('assets/') &&
                   !(widget.repository.isLocal &&
                       s.trim().startsWith('data:image/')),
             )) {
@@ -540,6 +634,16 @@ class _ContentEditorState extends State<ContentEditor> {
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
+    if (kind == 'standings') {
+      final problem = validateStandingRows(
+        _standingRows,
+        published: _published,
+      );
+      if (problem != null) {
+        setState(() => _error = problem);
+        return;
+      }
+    }
     if (_published && !_verified) {
       setState(() => _error = 'أكد مراجعة المصدر وصحة المحتوى قبل النشر.');
       return;
@@ -550,6 +654,7 @@ class _ContentEditorState extends State<ContentEditor> {
     });
     try {
       final details = Map<String, dynamic>.from(widget.item?.details ?? {});
+      details['editor_modified'] = true;
       for (final key in (_kindFields[kind] ?? {}).keys) {
         final v = text(key);
         if (key == 'images') {
@@ -558,7 +663,12 @@ class _ContentEditorState extends State<ContentEditor> {
               .map((s) => s.trim())
               .where((s) => s.isNotEmpty)
               .toList();
-        } else if (['number', 'home_score', 'away_score'].contains(key)) {
+        } else if ([
+          'number',
+          'round',
+          'home_score',
+          'away_score',
+        ].contains(key)) {
           details[key] = v.isEmpty ? null : int.parse(v);
         } else if (key == 'kickoff') {
           details[key] = v.isEmpty
@@ -568,7 +678,47 @@ class _ContentEditorState extends State<ContentEditor> {
           details[key] = v;
         }
       }
+      if (kind == 'club') {
+        final previous = (details['social_links'] as List? ?? [])
+            .whereType<Map>();
+        final links = <Map<String, dynamic>>[
+          for (final link in previous)
+            if (![
+              'x.com',
+              'twitter.com',
+              'www.x.com',
+              'www.twitter.com',
+              'instagram.com',
+              'www.instagram.com',
+            ].contains(Uri.tryParse(link['url']?.toString() ?? '')?.host))
+              Map<String, dynamic>.from(link),
+        ];
+        for (final platform in ['x', 'instagram']) {
+          final url = text('social_${platform}_url');
+          if (url.isNotEmpty) {
+            final evidence = text('social_${platform}_evidence_url');
+            links.add({
+              'label': platform == 'x' ? 'X' : 'Instagram',
+              'url': url,
+              'evidence_url': evidence,
+              'verified': evidence.isNotEmpty && _verified,
+            });
+          }
+        }
+        details['social_links'] = links;
+        for (final key
+            in details.keys
+                .where(
+                  (key) => key.startsWith('social_') && key != 'social_links',
+                )
+                .toList()) {
+          details.remove(key);
+        }
+      }
       if (kind == 'match') details['status'] = _status;
+      if (kind == 'standings') {
+        details['rows'] = normalizedStandingRows(_standingRows);
+      }
       final item = ContentItem(
         id:
             widget.item?.id ??
@@ -616,7 +766,7 @@ class _ContentEditorState extends State<ContentEditor> {
       maxLines: key == 'body' ? 10 : lines,
       keyboardType: lines > 1
           ? TextInputType.multiline
-          : ['number', 'home_score', 'away_score'].contains(key)
+          : ['number', 'round', 'home_score', 'away_score'].contains(key)
           ? TextInputType.number
           : TextInputType.text,
       textDirection:
@@ -715,6 +865,13 @@ class _ContentEditorState extends State<ContentEditor> {
                   (e) =>
                       _input(e.key, e.value, lines: e.key == 'images' ? 4 : 1),
                 ),
+                if (kind == 'standings')
+                  StandingsRowsEditor(
+                    initialRows: _standingRows,
+                    onChanged: (rows) => _standingRows = rows,
+                    published: _published,
+                    enabled: !_busy,
+                  ),
                 if (kind == 'album')
                   OutlinedButton.icon(
                     onPressed: _busy ? null : () => _upload(album: true),

@@ -13,6 +13,9 @@ dependencies:
   shared_preferences: 2.5.6
   image_picker: 1.2.4
   url_launcher: 6.3.3
+  share_plus: 13.3.1
+  add_2_calendar: 3.1.1
+  cupertino_icons: 2.0.0
 dev_dependencies:
   http: 1.6.0
   flutter_test:
@@ -21,8 +24,10 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/data/content.json
+    - assets/data/
     - assets/images/
+    - assets/images/teams/
+    - assets/images/club/
   fonts:
     - family: Tajawal
       fonts:

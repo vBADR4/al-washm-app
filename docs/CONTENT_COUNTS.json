@@ -1,0 +1,40 @@
+{
+  "records": 246,
+  "counts": {
+    "achievement": 2,
+    "album": 1,
+    "club": 2,
+    "match": 225,
+    "news": 2,
+    "player": 6,
+    "standings": 8
+  },
+  "seasons": {
+    "2026–2027": {
+      "finished": 4,
+      "scheduled": 26
+    },
+    "2025–2026": {
+      "finished": 30
+    },
+    "2024–2025": {
+      "finished": 30
+    },
+    "2023–2024": {
+      "finished": 30
+    },
+    "2022–2023": {
+      "finished": 30
+    },
+    "2021–2022": {
+      "finished": 26
+    },
+    "2020–2021": {
+      "finished": 26
+    },
+    "2019–2020": {
+      "finished": 23
+    }
+  },
+  "latest_source_check": "2026-11-08T11:27:07.856105Z"
+}

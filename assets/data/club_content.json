@@ -1,0 +1,314 @@
+[
+    {
+        "id":  "news-annual-report-2025-2026",
+        "kind":  "news",
+        "title":  "نشر التقرير السنوي للموسم الرياضي 2025–2026",
+        "body":  "أضاف موقع النادي صفحة للتقرير السنوي للموسم الرياضي 2025–2026 بتاريخ 30 سبتمبر 2026، تتضمن رابط تنزيل التقرير. لم تُنقل تفاصيل التقرير إلى التطبيق؛ يمكن مراجعة الوثيقة في المصدر.",
+        "image_url":  "assets/images/club_logo.png",
+        "source_url":  "https://alwashmclub.sa/home/2026/09/30/التقرير-السنوي/",
+        "source_date":  "2026-09-30T16:17:19+03:00",
+        "verified_at":  "2026-11-02T09:00:00Z",
+        "published":  true,
+        "details":  {
+                        "category":  "أخبار النادي",
+                        "image_caption":  "غلاف وثيقة باستخدام شعار النادي؛ ليست صورة حديثة للفريق",
+                        "image_kind":  "document_cover",
+                        "featured":  false
+                    }
+    },
+    {
+        "id":  "club-socials",
+        "kind":  "club",
+        "title":  "حسابات النادي المرتبطة بموقعه",
+        "body":  "يربط موقع النادي إلى حسابي X وInstagram أدناه. تحقق ارتباط الحسابين من روابط الموقع، لكن الوصول إلى منشوراتهما لم يكن متاحًا أثناء الفحص.",
+        "image_url":  null,
+        "source_url":  "https://alwashmclub.sa/home/",
+        "source_date":  null,
+        "verified_at":  "2026-11-03T13:41:32.9148984+00:00",
+        "published":  true,
+        "details":  {
+                        "social_links":  [
+                                             {
+                                                 "label":  "X",
+                                                 "verified":  true,
+                                                 "url":  "https://x.com/ALWASHM_FC",
+                                                 "evidence_url":  "https://alwashmclub.sa/home/",
+                                                 "access_status":  "المنشورات لم تُقرأ: HTTP 403 أثناء الفحص"
+                                             },
+                                             {
+                                                 "label":  "Instagram",
+                                                 "verified":  true,
+                                                 "url":  "https://www.instagram.com/alwashm_fc/",
+                                                 "evidence_url":  "https://alwashmclub.sa/home/",
+                                                 "access_status":  "المنشورات لم تُقرأ: تسجيل الدخول مطلوب"
+                                             }
+                                         ],
+                        "verification_status":  "linked_from_club_website",
+                        "verification_note":  "روابط الحسابين موجودة في HTML رئيسية النادي؛ هذا إثبات ارتباط الحساب ولا يعني قراءة المنشورات."
+                    }
+    },
+    {
+        "id":  "player-saff-24-wenderson-costa-2026-27",
+        "kind":  "player",
+        "title":  "ويندرسون كوستا",
+        "body":  "ورد اسمه ضمن أحداث فريق الوشم في مباراة الشعلة والوشم بتاريخ 29 أكتوبر 2026 لدى الاتحاد السعودي. هذا يثبت مشاركة حديثة في المباراة، ولا يمثل قائمة التسجيل الكاملة للفريق. لم ينشر المصدر رقم القميص أو المركز أو الجنسية أو صورة شخصية موثقة مرتبطة بالاسم.",
+        "image_url":  null,
+        "source_url":  "https://www.saff.com.sa/championship.php?id=417\u0026type=all#fixture_td_3_36629",
+        "source_date":  null,
+        "verified_at":  "2026-11-03T13:41:32.9521740+00:00",
+        "published":  true,
+        "details":  {
+                        "number":  null,
+                        "position":  null,
+                        "nationality":  null,
+                        "season":  "2026–2027",
+                        "source_match_id":  "36629",
+                        "team_id":  "24",
+                        "roster_evidence_url":  "https://www.saff.com.sa/matchestodayresult.php?mid=36629\u0026mcode=pAUDwlTfQKDnpxi9uyz4KA%403D%403D\u0026fg=1",
+                        "evidence_date":  "2026-10-29",
+                        "appeared_at":  "2026-10-29T15:10:00+03:00",
+                        "roster_scope":  "match_participant",
+                        "roster_note":  "مشاركة موثقة في مباراة 29 أكتوبر 2026؛ ليست قائمة تسجيل كاملة",
+                        "photo_source_url":  null,
+                        "photo_license":  "user_attestation",
+                        "evidence_source_urls":  [
+                                                     "https://www.saff.com.sa/championship.php?id=417\u0026type=all#fixture_td_3_36629",
+                                                     "https://www.saff.com.sa/matchestodayresult.php?mid=36629\u0026mcode=pAUDwlTfQKDnpxi9uyz4KA%403D%403D\u0026fg=1"
+                                                 ],
+                        "photo_status":  "no_verified_identity_photo",
+                        "license_basis":  "user_attestation",
+                        "evidence_event_type":  "goal"
+                    }
+    },
+    {
+        "id":  "player-saff-24-bami-kilangalanga-2026-27",
+        "kind":  "player",
+        "title":  "بامي كيلانجالنجا",
+        "body":  "ورد اسمه ضمن أحداث فريق الوشم في مباراة الشعلة والوشم بتاريخ 29 أكتوبر 2026 لدى الاتحاد السعودي. هذا يثبت مشاركة حديثة في المباراة، ولا يمثل قائمة التسجيل الكاملة للفريق. لم ينشر المصدر رقم القميص أو المركز أو الجنسية أو صورة شخصية موثقة مرتبطة بالاسم.",
+        "image_url":  null,
+        "source_url":  "https://www.saff.com.sa/championship.php?id=417\u0026type=all#fixture_td_3_36629",
+        "source_date":  null,
+        "verified_at":  "2026-11-03T13:41:32.9521740+00:00",
+        "published":  true,
+        "details":  {
+                        "number":  null,
+                        "position":  null,
+                        "nationality":  null,
+                        "season":  "2026–2027",
+                        "source_match_id":  "36629",
+                        "team_id":  "24",
+                        "roster_evidence_url":  "https://www.saff.com.sa/matchestodayresult.php?mid=36629\u0026mcode=pAUDwlTfQKDnpxi9uyz4KA%403D%403D\u0026fg=1",
+                        "evidence_date":  "2026-10-29",
+                        "appeared_at":  "2026-10-29T15:10:00+03:00",
+                        "roster_scope":  "match_participant",
+                        "roster_note":  "مشاركة موثقة في مباراة 29 أكتوبر 2026؛ ليست قائمة تسجيل كاملة",
+                        "photo_source_url":  null,
+                        "photo_license":  "user_attestation",
+                        "evidence_source_urls":  [
+                                                     "https://www.saff.com.sa/championship.php?id=417\u0026type=all#fixture_td_3_36629",
+                                                     "https://www.saff.com.sa/matchestodayresult.php?mid=36629\u0026mcode=pAUDwlTfQKDnpxi9uyz4KA%403D%403D\u0026fg=1"
+                                                 ],
+                        "photo_status":  "no_verified_identity_photo",
+                        "license_basis":  "user_attestation",
+                        "evidence_event_type":  "goal"
+                    }
+    },
+    {
+        "id":  "player-saff-24-fahad-saad-2026-27",
+        "kind":  "player",
+        "title":  "فهد سعد",
+        "body":  "ورد اسمه ضمن أحداث فريق الوشم في مباراة الشعلة والوشم بتاريخ 29 أكتوبر 2026 لدى الاتحاد السعودي. هذا يثبت مشاركة حديثة في المباراة، ولا يمثل قائمة التسجيل الكاملة للفريق. لم ينشر المصدر رقم القميص أو المركز أو الجنسية أو صورة شخصية موثقة مرتبطة بالاسم.",
+        "image_url":  null,
+        "source_url":  "https://www.saff.com.sa/championship.php?id=417\u0026type=all#fixture_td_3_36629",
+        "source_date":  null,
+        "verified_at":  "2026-11-03T13:41:32.9521740+00:00",
+        "published":  true,
+        "details":  {
+                        "number":  null,
+                        "position":  null,
+                        "nationality":  null,
+                        "season":  "2026–2027",
+                        "source_match_id":  "36629",
+                        "team_id":  "24",
+                        "roster_evidence_url":  "https://www.saff.com.sa/matchestodayresult.php?mid=36629\u0026mcode=pAUDwlTfQKDnpxi9uyz4KA%403D%403D\u0026fg=1",
+                        "evidence_date":  "2026-10-29",
+                        "appeared_at":  "2026-10-29T15:10:00+03:00",
+                        "roster_scope":  "match_participant",
+                        "roster_note":  "مشاركة موثقة في مباراة 29 أكتوبر 2026؛ ليست قائمة تسجيل كاملة",
+                        "photo_source_url":  null,
+                        "photo_license":  "user_attestation",
+                        "evidence_source_urls":  [
+                                                     "https://www.saff.com.sa/championship.php?id=417\u0026type=all#fixture_td_3_36629",
+                                                     "https://www.saff.com.sa/matchestodayresult.php?mid=36629\u0026mcode=pAUDwlTfQKDnpxi9uyz4KA%403D%403D\u0026fg=1"
+                                                 ],
+                        "photo_status":  "no_verified_identity_photo",
+                        "license_basis":  "user_attestation",
+                        "evidence_event_type":  "yellow_card"
+                    }
+    },
+    {
+        "id":  "player-saff-24-hani-bouri-2026-27",
+        "kind":  "player",
+        "title":  "هاني بوري",
+        "body":  "ورد اسمه ضمن أحداث فريق الوشم في مباراة الشعلة والوشم بتاريخ 29 أكتوبر 2026 لدى الاتحاد السعودي. هذا يثبت مشاركة حديثة في المباراة، ولا يمثل قائمة التسجيل الكاملة للفريق. لم ينشر المصدر رقم القميص أو المركز أو الجنسية أو صورة شخصية موثقة مرتبطة بالاسم.",
+        "image_url":  null,
+        "source_url":  "https://www.saff.com.sa/championship.php?id=417\u0026type=all#fixture_td_3_36629",
+        "source_date":  null,
+        "verified_at":  "2026-11-03T13:41:32.9521740+00:00",
+        "published":  true,
+        "details":  {
+                        "number":  null,
+                        "position":  null,
+                        "nationality":  null,
+                        "season":  "2026–2027",
+                        "source_match_id":  "36629",
+                        "team_id":  "24",
+                        "roster_evidence_url":  "https://www.saff.com.sa/matchestodayresult.php?mid=36629\u0026mcode=pAUDwlTfQKDnpxi9uyz4KA%403D%403D\u0026fg=1",
+                        "evidence_date":  "2026-10-29",
+                        "appeared_at":  "2026-10-29T15:10:00+03:00",
+                        "roster_scope":  "match_participant",
+                        "roster_note":  "مشاركة موثقة في مباراة 29 أكتوبر 2026؛ ليست قائمة تسجيل كاملة",
+                        "photo_source_url":  null,
+                        "photo_license":  "user_attestation",
+                        "evidence_source_urls":  [
+                                                     "https://www.saff.com.sa/championship.php?id=417\u0026type=all#fixture_td_3_36629",
+                                                     "https://www.saff.com.sa/matchestodayresult.php?mid=36629\u0026mcode=pAUDwlTfQKDnpxi9uyz4KA%403D%403D\u0026fg=1"
+                                                 ],
+                        "photo_status":  "no_verified_identity_photo",
+                        "license_basis":  "user_attestation",
+                        "evidence_event_type":  "yellow_card"
+                    }
+    },
+    {
+        "id":  "album-youth-trophies-2022-sources",
+        "kind":  "album",
+        "title":  "أرشيف تتويج الشباب والناشئين — 2022",
+        "body":  "صورتان من أرشيف نادي الوشم لتتويج الشباب والناشئين في عام 2022، ونُشرت صفحتا الخبرين في يونيو 2023. هذه صور تاريخية وليست صور الفريق الأول الحالي.",
+        "image_url":  "assets/images/achievement_youth.jpg",
+        "source_url":  "https://alwashmclub.sa/home/2023/06/04/شباب-الوشم-أبطالًا-لدوري-مكتب-شقراء-لك/",
+        "source_date":  "2023-06-04T00:00:00+03:00",
+        "verified_at":  "2026-11-03T13:41:32.9521740+00:00",
+        "published":  true,
+        "details":  {
+                        "images":  [
+                                       "assets/images/achievement_youth.jpg",
+                                       "assets/images/achievement_junior.jpg"
+                                   ],
+                        "archive":  true,
+                        "event_year":  "2022",
+                        "license_status":  "club_permission_by_project_owner_attestation",
+                        "display_mode":  "image_gallery",
+                        "source_links":  [
+                                             {
+                                                 "url":  "https://alwashmclub.sa/home/2023/06/04/شباب-الوشم-أبطالًا-لدوري-مكتب-شقراء-لك/",
+                                                 "label":  "خبر تتويج الشباب وصوره الأصلية"
+                                             },
+                                             {
+                                                 "url":  "https://alwashmclub.sa/home/2023/06/04/ناشئي-الوشم-أبطالًا-لدوري-مكتب-شقراء-ل/",
+                                                 "label":  "خبر تتويج الناشئين وصوره الأصلية"
+                                             }
+                                         ],
+                        "license_basis":  "user_attestation",
+                        "photo_license":  "تصريح النادي بحسب إقرار صاحب المشروع بتاريخ 2026-11-03",
+                        "image_sources":  [
+                                              {
+                                                  "caption":  "تتويج شباب الوشم — حدث ديسمبر 2022",
+                                                  "asset":  "assets/images/achievement_youth.jpg",
+                                                  "source_url":  "https://alwashmclub.sa/home/wp-content/uploads/2023/06/IMG_0568-3.jpg"
+                                              },
+                                              {
+                                                  "caption":  "تتويج ناشئي الوشم — حدث نوفمبر 2022",
+                                                  "asset":  "assets/images/achievement_junior.jpg",
+                                                  "source_url":  "https://alwashmclub.sa/home/wp-content/uploads/2023/06/IMG_0260.jpg"
+                                              }
+                                          ]
+                    }
+    },
+    {
+        "id":  "news-supporter-thanks-2026-05-19",
+        "kind":  "news",
+        "title":  "النادي يشكر الشيخ فنجال بن سلطان الشيباني على دعمه",
+        "body":  "نشر موقع نادي الوشم رسالة شكر وتقدير للشيخ فنجال بن سلطان الشيباني على دعمه لخزينة النادي. يعود نشر الخبر إلى 19 مايو 2026؛ لا تتضمن الصفحة تفاصيل مالية موثقة يمكن إضافتها.",
+        "image_url":  "assets/images/club/supporter_thanks_2026.png",
+        "source_url":  "https://alwashmclub.sa/home/2026/05/19/شكر-وتقدير-لرجل-الأعمال-الشيخ-فنجال-ب/",
+        "source_date":  "2026-05-19T00:00:00+03:00",
+        "verified_at":  "2026-11-03T13:43:38.6748738+00:00",
+        "published":  true,
+        "details":  {
+                        "category":  "أخبار النادي",
+                        "image_caption":  "تصميم الشكر المنشور في موقع النادي — مايو 2026",
+                        "image_kind":  "club_announcement",
+                        "photo_source_url":  "https://alwashmclub.sa/home/wp-content/uploads/2026/05/شكر-الشيباني-1-1.png",
+                        "photo_license":  "تصريح النادي بحسب إقرار صاحب المشروع بتاريخ 2026-11-03",
+                        "license_basis":  "user_attestation",
+                        "date_precision":  "day",
+                        "featured":  true
+                    }
+    },
+    {
+        "id":  "player-saff-24-abdulrahman-alalawi-2026-27",
+        "kind":  "player",
+        "title":  "عبدالرحمن العلوي",
+        "body":  "ورد اسمه ضمن أحداث فريق الوشم في مباراة الشرق والوشم بتاريخ 10 أكتوبر 2026 لدى الاتحاد السعودي. هذا يثبت مشاركة حديثة في المباراة، ولا يمثل قائمة التسجيل الكاملة للفريق. لم ينشر المصدر رقم القميص أو المركز أو الجنسية أو صورة شخصية موثقة مرتبطة بالاسم.",
+        "image_url":  null,
+        "source_url":  "https://www.saff.com.sa/championship.php?id=417\u0026type=all#fixture_td_3_36582",
+        "source_date":  null,
+        "verified_at":  "2026-11-03T13:46:33.9332320+00:00",
+        "published":  true,
+        "details":  {
+                        "number":  null,
+                        "position":  null,
+                        "nationality":  null,
+                        "season":  "2026–2027",
+                        "source_match_id":  "36582",
+                        "team_id":  "24",
+                        "roster_evidence_url":  "https://www.saff.com.sa/matchestodayresult.php?mid=36582\u0026mcode=OvB1VBjnt7aGqwJbuHP1Kg%403D%403D\u0026fg=1",
+                        "evidence_date":  "2026-10-10",
+                        "appeared_at":  "2026-10-10T15:20:00+03:00",
+                        "roster_scope":  "match_participant",
+                        "roster_note":  "مشاركة موثقة في مباراة 10 أكتوبر 2026؛ ليست قائمة تسجيل كاملة",
+                        "photo_source_url":  null,
+                        "photo_license":  "user_attestation",
+                        "photo_status":  "no_verified_identity_photo",
+                        "license_basis":  "user_attestation",
+                        "evidence_source_urls":  [
+                                                     "https://www.saff.com.sa/championship.php?id=417\u0026type=all#fixture_td_3_36582",
+                                                     "https://www.saff.com.sa/matchestodayresult.php?mid=36582\u0026mcode=OvB1VBjnt7aGqwJbuHP1Kg%403D%403D\u0026fg=1"
+                                                 ],
+                        "evidence_event_type":  "yellow_card"
+                    }
+    },
+    {
+        "id":  "player-saff-24-mohammed-almalki-2026-27",
+        "kind":  "player",
+        "title":  "محمد المالكي",
+        "body":  "ورد اسمه ضمن أحداث فريق الوشم في مباراة الشرق والوشم بتاريخ 10 أكتوبر 2026 لدى الاتحاد السعودي. هذا يثبت مشاركة حديثة في المباراة، ولا يمثل قائمة التسجيل الكاملة للفريق. لم ينشر المصدر رقم القميص أو المركز أو الجنسية أو صورة شخصية موثقة مرتبطة بالاسم.",
+        "image_url":  null,
+        "source_url":  "https://www.saff.com.sa/championship.php?id=417\u0026type=all#fixture_td_3_36582",
+        "source_date":  null,
+        "verified_at":  "2026-11-03T13:46:33.9443406+00:00",
+        "published":  true,
+        "details":  {
+                        "number":  null,
+                        "position":  null,
+                        "nationality":  null,
+                        "season":  "2026–2027",
+                        "source_match_id":  "36582",
+                        "team_id":  "24",
+                        "roster_evidence_url":  "https://www.saff.com.sa/matchestodayresult.php?mid=36582\u0026mcode=OvB1VBjnt7aGqwJbuHP1Kg%403D%403D\u0026fg=1",
+                        "evidence_date":  "2026-10-10",
+                        "appeared_at":  "2026-10-10T15:20:00+03:00",
+                        "roster_scope":  "match_participant",
+                        "roster_note":  "مشاركة موثقة في مباراة 10 أكتوبر 2026؛ ليست قائمة تسجيل كاملة",
+                        "photo_source_url":  null,
+                        "photo_license":  "user_attestation",
+                        "photo_status":  "no_verified_identity_photo",
+                        "license_basis":  "user_attestation",
+                        "evidence_source_urls":  [
+                                                     "https://www.saff.com.sa/championship.php?id=417\u0026type=all#fixture_td_3_36582",
+                                                     "https://www.saff.com.sa/matchestodayresult.php?mid=36582\u0026mcode=OvB1VBjnt7aGqwJbuHP1Kg%403D%403D\u0026fg=1"
+                                                 ],
+                        "evidence_event_type":  "yellow_card"
+                    }
+    }
+]

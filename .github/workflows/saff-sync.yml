@@ -1,0 +1,50 @@
+name: Refresh SAFF results and standings
+
+on:
+  workflow_dispatch:
+  # Optional fallback: run manually after configuring repository secrets.
+  # The hosted Supabase cron remains the primary scheduled refresh.
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saff-supabase-sync
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Check server configuration
+        shell: bash
+        run: |
+          test -n "$SUPABASE_URL" || { echo 'Missing SUPABASE_URL repository secret'; exit 1; }
+          test -n "$SUPABASE_SECRET_KEY" || { echo 'Missing SUPABASE_SECRET_KEY repository secret'; exit 1; }
+      - name: Test importer and guarded uploader
+        run: |
+          python tool/saff_import.py --self-test
+          python tool/saff_sync.py --self-test
+      - name: Fetch current schedule, results and standings from SAFF
+        run: python tool/saff_import.py --refresh-current --timeout 20
+      - name: Validate fresh records
+        run: python tool/saff_sync.py --max-age-hours 1
+      - name: Publish while preserving administrator edits
+        run: python tool/saff_sync.py --apply --max-age-hours 1
+      - name: Save source coverage for review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: saff-source-coverage
+          path: |
+            imported/saff/coverage.json
+            assets/data/football.json
+          retention-days: 7

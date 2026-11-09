@@ -1,9 +1,11 @@
--- NOT EXECUTED: requires a Supabase test database and schema.sql applied.
+-- Passed on the newly created application project on 2026-11-08; all fixtures roll back.
 -- Run the whole file as postgres in SQL Editor on a DISPOSABLE TEST project.
 -- This impersonates JWT identities in SQL; it does not test Auth HTTP login,
 -- actual Storage file bytes, MIME sniffing, or file-size enforcement.
 -- All fixtures (including Auth and Storage metadata) are rolled back.
 begin;
+-- Permit only this rolled-back test transaction to delete fixture metadata.
+set local storage.allow_delete_query = 'true';
 
 insert into auth.users (
   id, email, role, aud, raw_app_meta_data, raw_user_meta_data, created_at, updated_at
@@ -146,6 +148,17 @@ begin
 end;
 $assert$;
 
+-- All content kinds use the same RLS authorization, including standings.
+do $assert$
+begin
+  begin
+    insert into public.content_items(id,kind,title,details)
+    values('__rls_user_standings','standings','TEST STANDINGS','{}'::jsonb);
+    raise exception 'FAIL: ordinary user wrote standings.';
+  exception when insufficient_privilege then null;
+  end;
+end;
+$assert$;
 -- Approved admin: draft visibility, CRUD, no ability to approve more admins.
 select set_config('request.jwt.claims',
   '{"sub":"711d5ff4-cc61-4000-8000-000000000002","role":"authenticated"}', true);
@@ -236,6 +249,26 @@ begin
 end;
 $assert$;
 
+-- Rank validation and server-enforced protection from source re-imports.
+do $assert$
+declare
+  table_data jsonb := '{"competition":"TEST","season":"TEST","group":"TEST","rows":[{"position":1,"team":"TEST TEAM","played":1,"won":0,"drawn":0,"lost":1,"goals_for":0,"goals_against":2,"goal_difference":-2,"points":-3}]}'::jsonb;
+begin
+  insert into public.content_items(id,kind,title,details,source_url,verified_at,published)
+    values('__rls_standings','standings','TEST STANDINGS',table_data,'https://example.invalid/standing',now(),true);
+  if not (select (details->>'editor_modified')::boolean from public.content_items where id='__rls_standings')
+    then raise exception 'FAIL: admin insert was not protected from re-import.'; end if;
+  update public.content_items set details=jsonb_set(details,'{editor_modified}','false'::jsonb) where id='__rls_standings';
+  if not (select (details->>'editor_modified')::boolean from public.content_items where id='__rls_standings')
+    then raise exception 'FAIL: client disabled edit protection.'; end if;
+  begin
+    insert into public.content_items(id,kind,title,details,source_url,verified_at,published)
+      values('__rls_bad_standings','standings','TEST STANDINGS',jsonb_set(table_data,'{rows,0,played}','null'::jsonb),'https://example.invalid/standing',now(),true);
+    raise exception 'FAIL: incomplete published standings accepted.';
+  exception when check_violation then null;
+  end;
+end;
+$assert$;
 -- Revocation must apply to the same still-unexpired identity.
 reset role;
 delete from private.admins

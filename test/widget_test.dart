@@ -46,7 +46,7 @@ void main() {
       expect(item.verifiedAt, isNotNull);
       expect(contentKinds.containsKey(item.kind), isTrue);
       if (item.kind == 'match') {
-        expect(item.value('season'), '2026–2027');
+        expect(item.value('season'), isNotEmpty);
         expect(item.kickoff, isNotNull);
         if (item.value('status') == 'finished') {
           expect(item.details['home_score'], isA<int>());
@@ -58,7 +58,7 @@ void main() {
         }
       }
     }
-    expect(repo.ofKind('player'), isEmpty);
+    expect(repo.seasons, contains('2026–2027'));
     expect(
       repo.ofKind('match').where((e) => e.value('status') == 'finished'),
       isNotEmpty,

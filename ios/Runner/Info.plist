@@ -26,6 +26,12 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 <string>اختيار صور عامة لإضافتها إلى محتوى النادي بواسطة المسؤول.</string>
+    <key>NSCalendarsUsageDescription</key><string>إضافة موعد المباراة إلى التقويم بعد موافقتك.</string>
+    <key>NSCalendarsWriteOnlyAccessUsageDescription</key><string>إضافة موعد المباراة الذي تختاره إلى التقويم.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key><string>فتح محرر التقويم لإضافة المباراة التي تختارها.</string>
+    <key>NSContactsUsageDescription</key><string>لدعم اقتراحات المواقع داخل محرر التقويم عند استخدامه.</string>
+    <key>CFBundleAllowMixedLocalizations</key><true/>
+    <key>CFBundleLocalizations</key><array><string>ar</string><string>en</string></array>
 <key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

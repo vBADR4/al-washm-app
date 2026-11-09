@@ -1,0 +1,79 @@
+{
+  "checked_at": "2026-11-08T11:27:08.065127+00:00",
+  "mode": "current-season refresh; archive preserved unchanged",
+  "current_season": "2026–2027",
+  "current_competition_id": "417",
+  "snapshot_sha256": "0f7d9a13f46c6d10149e424ef587d94586fcd4073dc9544bea15106b6982cd79",
+  "snapshot_hash_normalization": "utf8-lf",
+  "snapshot_match_count": 225,
+  "team_id": "24",
+  "final_counts": {
+    "2026–2027": 30,
+    "2025–2026": 30,
+    "2024–2025": 30,
+    "2023–2024": 30,
+    "2022–2023": 30,
+    "2021–2022": 26,
+    "2020–2021": 26,
+    "2019–2020": 23
+  },
+  "standing_rows": {
+    "2026–2027": 16,
+    "2025–2026": 16,
+    "2024–2025": 16,
+    "2023–2024": 16,
+    "2022–2023": 16,
+    "2021–2022": 14,
+    "2020–2021": 14,
+    "2019–2020": 12
+  },
+  "errors": [],
+  "conflicts": [],
+  "api": {
+    "mode": "official public HTML; no documented JSON/live-score API established"
+  },
+  "team_tabs": {
+    "0": {
+      "url": "https://www.saff.com.sa/team.php?id=24&type=0&div=1",
+      "rows_all_seasons": 26,
+      "current_source_ids": [
+        "36661",
+        "36681",
+        "36694",
+        "36708",
+        "36727",
+        "36741",
+        "36756",
+        "36775",
+        "36788",
+        "36810",
+        "36614",
+        "36821",
+        "36836",
+        "36855",
+        "36870",
+        "36886",
+        "36901",
+        "36918",
+        "36931",
+        "36948",
+        "36967",
+        "36985",
+        "36998",
+        "37015",
+        "37030",
+        "37046"
+      ]
+    },
+    "1": {
+      "url": "https://www.saff.com.sa/team.php?id=24&type=1&div=1",
+      "rows_all_seasons": 29,
+      "current_source_ids": [
+        "36646",
+        "36629",
+        "36597",
+        "36582"
+      ]
+    }
+  }
+}

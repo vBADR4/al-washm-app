@@ -15,7 +15,11 @@ const contentKinds = <String, String>{
   'album': 'ألبومات الصور',
   'video': 'الفيديو',
   'club': 'عن النادي',
+  'standings': 'ترتيب المجموعة',
+  'product': 'المنتجات',
 };
+
+enum CurrentMatchStatus { idle, loading, live, none, error, unsupported }
 
 class ContentItem {
   const ContentItem({
@@ -112,6 +116,10 @@ class ContentRepository extends ChangeNotifier {
   StreamSubscription<AuthState>? _authSubscription;
   int _authorizationVersion = 0;
   bool _disposed = false;
+  bool _liveRefreshing = false;
+  CurrentMatchStatus currentMatchStatus = CurrentMatchStatus.idle;
+  String? liveError;
+  DateTime? liveCheckedAt;
 
   void _clearAdminAccess() {
     _authorizationVersion++;
@@ -155,9 +163,142 @@ class ContentRepository extends ChangeNotifier {
     return list;
   }
 
+  final Map<String, ContentItem> _localOverrides = {};
+  final Set<String> _localDeleted = {};
+  static const _localVersionKey = 'alwashm_local_v2';
+
+  DateTime? get lastContentUpdated {
+    final dates =
+        items
+            .where((e) => e.published && e.verifiedAt != null)
+            .map((e) => e.verifiedAt!)
+            .toList()
+          ..sort();
+    return dates.isEmpty ? null : dates.last;
+  }
+
+  List<String> get seasons {
+    final values = ofKind('match')
+        .map((e) => e.value('season'))
+        .where((e) => e.isNotEmpty)
+        .toSet()
+        .toList();
+    values.sort((a, b) => b.compareTo(a));
+    return values;
+  }
+
   Future<List<ContentItem>> _seed() async => _decode(
     jsonDecode(await rootBundle.loadString('assets/data/content.json')),
   );
+
+  dynamic _canonical(dynamic value) {
+    if (value is Map) {
+      final keys = value.keys.map((e) => e.toString()).toList()..sort();
+      return {for (final key in keys) key: _canonical(value[key])};
+    }
+    if (value is List) return value.map(_canonical).toList();
+    return value;
+  }
+
+  String _fixtureIdentity(ContentItem item) {
+    if (item.kind != 'match') return '';
+    final date = saudiTime(item.kickoff ?? DateTime.utc(1900));
+    String norm(String s) => s
+        .replaceAll(RegExp(r'[إأآ]'), 'ا')
+        .replaceAll('ى', 'ي')
+        .replaceAll(RegExp(r'\s+'), '')
+        .trim();
+    return '${norm(item.value('home'))}|${norm(item.value('away'))}|${date.year}-${date.month}-${date.day}';
+  }
+
+  String _updatedId(
+    String oldId,
+    Map<String, ContentItem> legacy,
+    List<ContentItem> seed,
+  ) {
+    if (seed.any((e) => e.id == oldId)) return oldId;
+    final original = legacy[oldId];
+    if (original == null) return oldId;
+    if (original.kind != 'match') {
+      String source(String? url) => Uri.decodeFull(
+        Uri.tryParse(url ?? '')?.replace(fragment: '').toString() ?? '',
+      ).replaceAll(RegExp(r'/+$'), '');
+      final same = seed
+          .where(
+            (e) =>
+                e.kind == original.kind &&
+                source(e.sourceUrl).isNotEmpty &&
+                source(e.sourceUrl) == source(original.sourceUrl),
+          )
+          .toList();
+      return same.length == 1 ? same.first.id : oldId;
+    }
+    final identity = _fixtureIdentity(original);
+    final matches = seed
+        .where((e) => e.kind == 'match' && _fixtureIdentity(e) == identity)
+        .toList();
+    return matches.length == 1 ? matches.first.id : oldId;
+  }
+
+  Future<void> _persistLocal() async {
+    final ok = await preferences.setString(
+      _localVersionKey,
+      jsonEncode({
+        'overrides': _localOverrides.values.map((e) => e.toJson()).toList(),
+        'deleted': _localDeleted.toList(),
+      }),
+    );
+    if (!ok) throw StateError('تعذر حفظ التعديلات على الجهاز.');
+  }
+
+  Future<void> _loadLocal() async {
+    final seed = await _seed();
+    _localOverrides.clear();
+    _localDeleted.clear();
+    final state = preferences.getString(_localVersionKey);
+    if (state != null) {
+      final saved = jsonDecode(state) as Map<String, dynamic>;
+      for (final item in _decode(saved['overrides'] ?? [])) {
+        _localOverrides[item.id] = item;
+      }
+      _localDeleted.addAll((saved['deleted'] as List? ?? []).cast<String>());
+    } else {
+      final old = preferences.getString('alwashm_local_v1');
+      if (old != null) {
+        // Keep human edits while replacing unchanged, obsolete bundled records.
+        final previous = _decode(jsonDecode(old));
+        final baseline = _decode(
+          jsonDecode(await rootBundle.loadString('assets/data/legacy_v1.json')),
+        );
+        final legacy = {for (final item in baseline) item.id: item};
+        final previousIds = previous.map((e) => e.id).toSet();
+        for (final item in previous) {
+          final original = legacy[item.id];
+          if (original == null ||
+              jsonEncode(_canonical(original.toJson())) !=
+                  jsonEncode(_canonical(item.toJson()))) {
+            final id = _updatedId(item.id, legacy, seed);
+            _localOverrides[id] = ContentItem.fromJson({
+              ...item.toJson(),
+              'id': id,
+            });
+          }
+        }
+        for (final original in baseline) {
+          if (!previousIds.contains(original.id)) {
+            _localDeleted.add(_updatedId(original.id, legacy, seed));
+          }
+        }
+      }
+      await _persistLocal();
+    }
+    final merged = {for (final item in seed) item.id: item, ..._localOverrides};
+    for (final id in _localDeleted) {
+      merged.remove(id);
+    }
+    items = merged.values.toList();
+  }
+
   List<ContentItem> _decode(dynamic rows) => (rows as List)
       .map((e) => ContentItem.fromJson(Map<String, dynamic>.from(e as Map)))
       .toList();
@@ -173,25 +314,95 @@ class ContentRepository extends ChangeNotifier {
       _clearAdminAccess();
     }
     await refresh();
+    if (isLocal) {
+      currentMatchStatus = items.any((item) => item.value('status') == 'live')
+          ? CurrentMatchStatus.live
+          : CurrentMatchStatus.unsupported;
+    }
   }
 
-  Future<void> refresh() async {
-    if (loading) return;
+  /// Polls the official-source gateway and always reloads the public feed.
+  /// Failed source requests preserve the last verified match snapshot.
+  Future<void> refreshLiveMatch() async {
+    if (_disposed || _liveRefreshing) return;
+    if (isLocal) {
+      currentMatchStatus = items.any((item) => item.value('status') == 'live')
+          ? CurrentMatchStatus.live
+          : CurrentMatchStatus.unsupported;
+      liveError = 'المتابعة المباشرة غير متاحة دون اتصال بالخادم.';
+      notifyListeners();
+      return;
+    }
+    _liveRefreshing = true;
+    if (currentMatchStatus == CurrentMatchStatus.idle ||
+        currentMatchStatus == CurrentMatchStatus.error) {
+      currentMatchStatus = CurrentMatchStatus.loading;
+      notifyListeners();
+    }
+    try {
+      final response = await client!.functions
+          .invoke('saff-live', body: const <String, dynamic>{})
+          .timeout(const Duration(seconds: 35));
+      final data = response.data;
+      if (data is! Map || response.status >= 400) {
+        throw StateError('تعذّر تحديث حالة المباراة');
+      }
+      final status = data['status'] == 'cached'
+          ? data['last_known_status']
+          : data['status'];
+      final checked = DateTime.tryParse(
+        (data['checked_at'] ?? data['last_checked_at'] ?? '').toString(),
+      );
+      if (checked != null) liveCheckedAt = checked;
+      currentMatchStatus = switch (status) {
+        'live' => CurrentMatchStatus.live,
+        'none' => CurrentMatchStatus.none,
+        'unsupported' => CurrentMatchStatus.unsupported,
+        _ => CurrentMatchStatus.error,
+      };
+      liveError = currentMatchStatus == CurrentMatchStatus.error
+          ? 'تعذّر تحديث حالة المباراة'
+          : null;
+      // A cached absence from an old check is not a fresh confirmation.
+      if (checked == null ||
+          DateTime.now().toUtc().difference(checked) >
+              const Duration(minutes: 3)) {
+        currentMatchStatus = CurrentMatchStatus.error;
+        liveError = 'تعذّر تحديث حالة المباراة';
+      }
+    } catch (_) {
+      currentMatchStatus = CurrentMatchStatus.error;
+      liveError = 'تعذّر تحديث حالة المباراة';
+    } finally {
+      if (!_disposed) await refresh(silent: true);
+      _liveRefreshing = false;
+    }
+  }
+
+  Future<void> refresh({bool silent = false}) async {
+    if (_disposed || loading) return;
     loading = true;
     notice = startupNotice;
-    notifyListeners();
+    if (!silent) notifyListeners();
     try {
       if (isLocal) {
-        final raw = preferences.getString(_cacheKey);
-        if (raw != null) {
-          try {
-            items = _decode(jsonDecode(raw));
-          } catch (_) {
-            items = await _seed();
-            notice = 'تعذر قراءة التعديلات المحلية؛ عُرضت النسخة المرفقة.';
+        try {
+          await _loadLocal();
+        } catch (_) {
+          final unreadable =
+              preferences.getString(_localVersionKey) ??
+              preferences.getString('alwashm_local_v1');
+          if (unreadable != null) {
+            try {
+              await preferences.setString(
+                '${_localVersionKey}_unreadable_backup',
+                unreadable,
+              );
+            } catch (_) {}
           }
-        } else {
           items = await _seed();
+          notice =
+              'تعذر قراءة التعديلات المحلية؛ عُرضت النسخة الموثّقة المرفقة.';
         }
         offline = false;
       } else {
@@ -242,7 +453,7 @@ class ContentRepository extends ChangeNotifier {
       notice = 'تعذر الاتصال بالخادم. المعروض نسخة محفوظة وقد لا تعكس آخر التحديثات.';
     } finally {
       loading = false;
-      notifyListeners();
+      if (!_disposed) notifyListeners();
     }
   }
 
@@ -328,13 +539,20 @@ class ContentRepository extends ChangeNotifier {
           .single()
           .timeout(const Duration(seconds: 15));
     } else {
-      final next = [...items.where((e) => e.id != item.id), item];
-      final ok = await preferences.setString(
-        _cacheKey,
-        jsonEncode(next.map((e) => e.toJson()).toList()),
-      );
-      if (!ok) throw StateError('تعذر الحفظ على الجهاز.');
-      items = next;
+      final previous = _localOverrides[item.id];
+      final wasDeleted = _localDeleted.remove(item.id);
+      _localOverrides[item.id] = item;
+      try {
+        await _persistLocal();
+      } catch (_) {
+        if (previous == null) {
+          _localOverrides.remove(item.id);
+        } else {
+          _localOverrides[item.id] = previous;
+        }
+        if (wasDeleted) _localDeleted.add(item.id);
+        rethrow;
+      }
     }
     await refresh();
   }
@@ -350,13 +568,16 @@ class ContentRepository extends ChangeNotifier {
           .timeout(const Duration(seconds: 15));
       if (rows.isEmpty) throw StateError('لم يتم الحذف؛ راجع صلاحيات الحساب.');
     } else {
-      final next = items.where((e) => e.id != item.id).toList();
-      final ok = await preferences.setString(
-        _cacheKey,
-        jsonEncode(next.map((e) => e.toJson()).toList()),
-      );
-      if (!ok) throw StateError('تعذر الحفظ على الجهاز.');
-      items = next;
+      final previous = _localOverrides.remove(item.id);
+      final wasDeleted = _localDeleted.contains(item.id);
+      _localDeleted.add(item.id);
+      try {
+        await _persistLocal();
+      } catch (_) {
+        if (previous != null) _localOverrides[item.id] = previous;
+        if (!wasDeleted) _localDeleted.remove(item.id);
+        rethrow;
+      }
     }
     await refresh();
   }
@@ -401,7 +622,9 @@ class ContentRepository extends ChangeNotifier {
     if (!isLocal || !localEditor) {
       throw StateError('الاستعادة خاصة بالتجربة المحلية.');
     }
-    await preferences.remove(_cacheKey);
+    _localOverrides.clear();
+    _localDeleted.clear();
+    await _persistLocal();
     await refresh();
   }
 }

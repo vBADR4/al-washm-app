@@ -7,8 +7,8 @@ import { spawnSync } from 'node:child_process';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const maxBytes = 5 * 1024 * 1024;
-const kinds = new Set(['club', 'news', 'match', 'player', 'achievement', 'album', 'video']);
-const statuses = new Set(['scheduled', 'finished', 'postponed', 'cancelled', 'unconfirmed']);
+const kinds = new Set(['club', 'news', 'match', 'player', 'achievement', 'album', 'video', 'standings']);
+const statuses = new Set(['scheduled', 'live', 'finished', 'postponed', 'cancelled', 'unconfirmed']);
 const help = `Usage (Node 20+):
   node tool/import_content.mjs --help
   node tool/import_content.mjs --validate
@@ -20,7 +20,7 @@ const help = `Usage (Node 20+):
 Default input: assets/data/content.json. No database connection or automatic cron.
 RSS fetching delegates to the secure XML parser in tool/import_rss.ps1.
 Every news row from --input is forced to an unverified draft.
-SQL uses ON CONFLICT DO NOTHING, preserving existing edits and publication status.
+SQL updates unchanged SAFF imports only; admin edits and existing news are preserved.
 Output must remain inside this project. Review SQL before running as project owner.
 `;
 
@@ -81,19 +81,34 @@ function validate(rows) {
       for (const key of ['home', 'away', 'competition', 'season', 'venue']) {
         if (typeof d[key] !== 'string' || !d[key].trim()) problem(`match ${key} is required`);
       }
-      if (['scheduled', 'finished'].includes(d.status) && !instant(d.kickoff)) problem('match kickoff is required');
+      if (['scheduled', 'live', 'finished'].includes(d.status) && !instant(d.kickoff)) problem('match kickoff is required');
       if (d.kickoff != null && !instant(d.kickoff)) problem('invalid kickoff');
       for (const score of ['home_score', 'away_score']) {
-        if (d.status === 'finished') {
-          if (!Number.isSafeInteger(d[score]) || d[score] < 0) problem('finished matches require non-negative integer scores');
-        } else if (d[score] != null) problem('only finished matches may have scores');
+        if (['live', 'finished'].includes(d.status)) {
+          if (!Number.isSafeInteger(d[score]) || d[score] < 0) problem('live and finished matches require non-negative integer scores');
+        } else if (d[score] != null) problem('only live or finished matches may have scores');
       }
     }
-    if (row.kind === 'album' && (!Array.isArray(row.details.images) || row.details.images.some(url => !https(url)))) problem('album images must be HTTPS URLs');
+    if (row.kind === 'album' && (!Array.isArray(row.details.images) || row.details.images.some(url => !https(url) && !(typeof url === 'string' && url.startsWith('assets/'))))) problem('album images must be HTTPS URLs or bundled assets');
     if (row.kind === 'video' && !https(row.details.url)) problem('video URL must be HTTPS');
     if (row.kind === 'player' && row.published) {
-      for (const key of ['number', 'position', 'season']) {
-        if (row.details[key] == null || !String(row.details[key]).trim()) problem(`published player requires ${key}`);
+      if (!String(row.details.season ?? '').trim()) problem('published player requires a season');
+      if (!https(row.details.roster_evidence_url ?? row.source_url)) problem('published player requires current roster evidence');
+      if (row.details.number != null && (!Number.isInteger(row.details.number) || row.details.number < 0)) problem('invalid documented jersey number');
+    }
+    if (row.kind === 'standings' && row.published) {
+      const d=row.details;
+      for(const key of ['season','competition','group']) if(!String(d[key]??'').trim()) problem(`standings ${key} is required`);
+      if(!Array.isArray(d.rows)||!d.rows.length) problem('published standings require rows');
+      const positions=new Set();
+      for(const entry of d.rows){
+        if(typeof entry.team!=='string'||!entry.team.trim()) problem('standings team is required');
+        for(const key of ['position','played','won','drawn','lost','goals_for','goals_against','goal_difference','points']){
+          if(!Number.isSafeInteger(entry[key]))problem(`standings ${key} must be an integer`);
+          if(!['points','goal_difference'].includes(key)&&entry[key]<0)problem('negative standings value');
+        }
+        if(entry.position<1||positions.has(entry.position))problem('standings positions must be positive and unique');
+        positions.add(entry.position);
       }
     }
     if (row.kind === 'achievement' && row.published && !String(row.details.year ?? '').trim()) problem('published achievement requires year');
@@ -111,7 +126,7 @@ function sql(rows) {
   if (!rows.length) return '-- No records to import.\n';
   const values = rows.map(row => `  (${columns.map(key => key === 'published' ? String(row.published) :
     key === 'details' ? `${literal(JSON.stringify(row.details))}::jsonb` : literal(row[key] ?? (key === 'body' ? '' : null))).join(', ')})`);
-  return `-- Generated from reviewed JSON; run schema.sql first. No credentials.\n-- Existing IDs are preserved, including admin edits and publication state.\nbegin;\ninsert into public.content_items (${columns.join(', ')})\nvalues\n${values.join(',\n')}\non conflict (id) do nothing;\ncommit;\n`;
+  return `-- Generated from reviewed JSON; run schema.sql first. No credentials.\n-- Imported SAFF rows may refresh; editor_modified=true and other existing records are preserved.\nbegin;\ninsert into public.content_items (${columns.join(', ')})\nvalues\n${values.join(',\n')}\non conflict (id) do update set\n  kind=excluded.kind,title=excluded.title,body=excluded.body,image_url=excluded.image_url,\n  source_url=excluded.source_url,source_date=excluded.source_date,verified_at=excluded.verified_at,\n  published=excluded.published,details=excluded.details\nwhere public.content_items.details->>'import_source'='saff'\n  and excluded.details->>'import_source'='saff'\n  and coalesce(public.content_items.details->>'editor_modified','false')='false';\ncommit;\n`;
 }
 
 try {

@@ -1,5 +1,5 @@
 -- Alwashm fan app: run in the SQL Editor as postgres on a NEW project.
--- This script has not been executed against a local or hosted Supabase database.
+-- Applied to project mrlprldyteldwzsnrwcx on 2026-11-08.
 -- No auth users, passwords, admin membership, or service keys are created here.
 begin;
 
@@ -46,6 +46,36 @@ $function$;
 revoke all on function public.is_admin() from public, anon, authenticated, service_role;
 grant execute on function public.is_admin() to anon, authenticated;
 
+-- Pure validation; no table reads and no privileged execution.
+create or replace function private.valid_standings(payload jsonb)
+returns boolean language plpgsql immutable security invoker set search_path = ''
+as $validation$
+declare
+  row_data jsonb;
+  field_name text;
+  positions integer[] := array[]::integer[];
+begin
+  if jsonb_typeof(payload->'rows') is distinct from 'array'
+    or jsonb_array_length(payload->'rows') < 1
+    or coalesce(btrim(payload->>'season'), '') = ''
+    or coalesce(btrim(payload->>'competition'), '') = ''
+    or coalesce(btrim(payload->>'group'), '') = '' then return false; end if;
+  for row_data in select value from jsonb_array_elements(payload->'rows') loop
+    if jsonb_typeof(row_data->'team') is distinct from 'string'
+      or coalesce(btrim(row_data->>'team'), '') = '' then return false; end if;
+    foreach field_name in array array['position','played','won','drawn','lost','goals_for','goals_against','goal_difference','points'] loop
+      if jsonb_typeof(row_data->field_name) is distinct from 'number'
+        or coalesce(row_data->>field_name, '') !~ '^-?[0-9]+$' then return false; end if;
+      if field_name not in ('points','goal_difference') and (row_data->>field_name)::numeric < 0 then return false; end if;
+    end loop;
+    if (row_data->>'position')::integer < 1 or (row_data->>'position')::integer = any(positions) then return false; end if;
+    positions := array_append(positions, (row_data->>'position')::integer);
+  end loop;
+  return true;
+end;
+$validation$;
+revoke all on function private.valid_standings(jsonb) from public;
+grant execute on function private.valid_standings(jsonb) to anon, authenticated, service_role;
 create table if not exists public.content_items (
   id text primary key,
   kind text not null,
@@ -61,18 +91,23 @@ create table if not exists public.content_items (
   constraint content_id_nonempty check (length(btrim(id)) between 1 and 200),
   constraint content_title_nonempty check (length(btrim(title)) between 1 and 500),
   constraint content_kind_valid check (
-    kind in ('club', 'news', 'match', 'player', 'achievement', 'album', 'video')
+    kind in ('club', 'news', 'match', 'player', 'achievement', 'album', 'video', 'standings', 'product')
   ),
   constraint content_details_object check (jsonb_typeof(details) = 'object'),
+  constraint content_standings_valid check (kind <> 'standings' or not published or private.valid_standings(details)),
+  constraint content_player_roster_evidence check (kind <> 'player' or not published or (
+    coalesce(btrim(details->>'season'),'') <> '' and
+    coalesce(nullif(details->>'roster_evidence_url',''),source_url,'') ~ '^https://[^[:space:]]+$')),
+  constraint content_match_round_valid check (kind <> 'match' or details->>'round' is null or details->>'round' ~ '^[1-9][0-9]*$'),
   constraint content_source_https check (
     source_url is null or source_url ~ '^https://[^[:space:]]+$'
   ),
   constraint content_published_provenance check (
-    not published or (source_url is not null and verified_at is not null)
+    not published or kind='product' or (source_url is not null and verified_at is not null)
   ),
   constraint content_match_status check (
     kind <> 'match' or coalesce(details->>'status', '') in
-      ('scheduled', 'finished', 'postponed', 'cancelled', 'unconfirmed')
+      ('scheduled', 'live', 'finished', 'postponed', 'cancelled', 'unconfirmed')
   ),
   constraint content_match_identity check (
     kind <> 'match' or (
@@ -86,7 +121,7 @@ create table if not exists public.content_items (
   -- ISO 8601 with an explicit UTC offset; app displays Asia/Riyadh (+03:00).
   constraint content_match_kickoff check (
     kind <> 'match' or (
-      (details->>'status' not in ('scheduled', 'finished') or details->>'kickoff' is not null)
+      (details->>'status' not in ('scheduled', 'live', 'finished') or details->>'kickoff' is not null)
       and (details->>'kickoff' is null or (
         details->>'kickoff' ~
           '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]+)?)?(Z|[+-][0-9]{2}:[0-9]{2})$'
@@ -96,12 +131,12 @@ create table if not exists public.content_items (
   ),
   constraint content_match_scores check (
     kind <> 'match' or (
-      (details->>'status' = 'finished'
+      (details->>'status' in ('live', 'finished')
         and coalesce(jsonb_typeof(details->'home_score'), '') = 'number'
         and coalesce(jsonb_typeof(details->'away_score'), '') = 'number'
         and coalesce(details->>'home_score', '') ~ '^[0-9]+$'
         and coalesce(details->>'away_score', '') ~ '^[0-9]+$')
-      or (details->>'status' <> 'finished'
+      or (details->>'status' not in ('live', 'finished')
         and coalesce(details->'home_score', 'null'::jsonb) = 'null'::jsonb
         and coalesce(details->'away_score', 'null'::jsonb) = 'null'::jsonb)
     )
@@ -122,13 +157,16 @@ set search_path = ''
 as $function$
 begin
   new.updated_at := pg_catalog.clock_timestamp();
+  if (select auth.uid()) is not null then
+    new.details := pg_catalog.jsonb_set(new.details, '{editor_modified}', 'true'::jsonb, true);
+  end if;
   return new;
 end;
 $function$;
 revoke all on function private.touch_content_updated_at() from public, anon, authenticated, service_role;
 drop trigger if exists content_updated_at on public.content_items;
 create trigger content_updated_at
-  before update on public.content_items
+  before insert or update on public.content_items
   for each row execute function private.touch_content_updated_at();
 
 alter table public.content_items enable row level security;

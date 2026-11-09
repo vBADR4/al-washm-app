@@ -27,10 +27,13 @@ migrate_working_dir/
 **/doc/api/
 **/ios/Flutter/.last_build_id
 .dart_tool/
+.kotlin/
+**/.kotlin/
 .flutter-plugins-dependencies
 .pub-cache/
 .pub/
 /build/
+**/build/
 /coverage/
 
 # Symbolication related
@@ -62,6 +65,14 @@ config/*.local.json
 *.key
 *.p12
 *.pfx
+*.p8
+*.mobileprovision
+*.apk
+*.aab
+*.ipa
+.envrc
+.netrc
+_netrc
 **/key.properties
 **/local.properties
 **/google-services.json
