@@ -11,7 +11,10 @@ class _PollingRepository extends ContentRepository {
 
   final bool local;
   int liveRefreshes = 0;
+  int contentRefreshes = 0;
   Completer<void>? pendingRefresh;
+  Completer<void>? pendingContentRefresh;
+  List<ContentItem> sharedItems = [];
 
   @override
   bool get isLocal => local;
@@ -20,6 +23,14 @@ class _PollingRepository extends ContentRepository {
   Future<void> refreshLiveMatch() async {
     liveRefreshes++;
     await pendingRefresh?.future;
+  }
+
+  @override
+  Future<void> refresh({bool silent = false}) async {
+    contentRefreshes++;
+    await pendingContentRefresh?.future;
+    items = List.of(sharedItems);
+    notifyListeners();
   }
 }
 
@@ -51,16 +62,24 @@ Future<_PollingRepository> _openShell(
   WidgetTester tester, {
   bool local = false,
   Completer<void>? pending,
+  Completer<void>? pendingContent,
 }) async {
   SharedPreferences.setMockInitialValues({});
-  final repository = _PollingRepository(
-    preferences: await SharedPreferences.getInstance(),
-    local: local,
-  )..pendingRefresh = pending;
+  final repository =
+      _PollingRepository(
+          preferences: await SharedPreferences.getInstance(),
+          local: local,
+        )
+        ..pendingRefresh = pending
+        ..pendingContentRefresh = pendingContent;
   _resume(tester);
   addTearDown(() async {
     _resume(tester);
     await tester.pumpWidget(const SizedBox.shrink());
+    for (final completion in [pending, pendingContent]) {
+      if (completion != null && !completion.isCompleted) completion.complete();
+    }
+    await tester.pump();
     repository.dispose();
   });
   await tester.pumpWidget(AlwashmApp(repository: repository));
@@ -76,16 +95,21 @@ void main() {
   ) async {
     final repository = await _openShell(tester);
     expect(repository.liveRefreshes, 1);
+    expect(repository.contentRefreshes, 1);
     await tester.pump(const Duration(seconds: 19));
     expect(repository.liveRefreshes, 1);
+    expect(repository.contentRefreshes, 1);
     await tester.pump(const Duration(seconds: 1));
     expect(repository.liveRefreshes, 2);
+    expect(repository.contentRefreshes, 2);
     await tester.pump(const Duration(seconds: 20));
     expect(repository.liveRefreshes, 3);
+    expect(repository.contentRefreshes, 3);
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(const Duration(minutes: 1));
     expect(repository.liveRefreshes, 3);
+    expect(repository.contentRefreshes, 3);
     expect(tester.takeException(), isNull);
   });
 
@@ -103,30 +127,86 @@ void main() {
         _background(tester, state);
         await tester.pump(const Duration(minutes: 1));
         expect(repository.liveRefreshes, expectedRefreshes, reason: '$state');
+        expect(
+          repository.contentRefreshes,
+          expectedRefreshes,
+          reason: '$state',
+        );
         _resume(tester);
         await tester.pump();
         expect(repository.liveRefreshes, ++expectedRefreshes);
+        expect(repository.contentRefreshes, expectedRefreshes);
         await tester.pump(const Duration(seconds: 20));
         expect(repository.liveRefreshes, ++expectedRefreshes);
+        expect(repository.contentRefreshes, expectedRefreshes);
       }
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('a slow refresh is not duplicated by later timer ticks', (
+  testWidgets(
+    'a slow match source does not block products from another client',
+    (tester) async {
+      final pending = Completer<void>();
+      final repository = await _openShell(tester, pending: pending);
+      repository.sharedItems = [
+        const ContentItem(
+          id: 'other-client-product',
+          kind: 'product',
+          title: 'منتج من جهاز آخر',
+          body: 'نشره مسؤول من نسخة أخرى من التطبيق.',
+          published: true,
+          imageUrl: 'assets/images/club_logo.png',
+          details: {
+            'price_halalas': 9900,
+            'available': true,
+            'purchase_url': 'https://example.com/product',
+          },
+        ),
+      ];
+      await tester.pump(const Duration(seconds: 20));
+      expect(repository.liveRefreshes, 1);
+      expect(repository.contentRefreshes, 2);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(NavigationBar),
+          matching: find.text('المتجر'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('منتج من جهاز آخر'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 20));
+      expect(repository.liveRefreshes, 1);
+      expect(repository.contentRefreshes, 3);
+
+      pending.complete();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 20));
+      expect(repository.liveRefreshes, 2);
+      expect(repository.contentRefreshes, 4);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('slow content requests do not overlap or block match polling', (
     tester,
   ) async {
     final pending = Completer<void>();
-    final repository = await _openShell(tester, pending: pending);
+    final repository = await _openShell(tester, pendingContent: pending);
+    expect(repository.contentRefreshes, 1);
+    expect(repository.liveRefreshes, 1);
     await tester.pump(const Duration(seconds: 20));
-    expect(repository.liveRefreshes, 1);
-    await tester.pump(const Duration(minutes: 1));
-    expect(repository.liveRefreshes, 1);
+    expect(repository.contentRefreshes, 1);
+    expect(repository.liveRefreshes, 2);
+    await tester.pump(const Duration(seconds: 20));
+    expect(repository.contentRefreshes, 1);
+    expect(repository.liveRefreshes, 3);
 
     pending.complete();
     await tester.pump();
     await tester.pump(const Duration(seconds: 20));
-    expect(repository.liveRefreshes, 2);
+    expect(repository.contentRefreshes, 2);
+    expect(repository.liveRefreshes, 4);
     expect(tester.takeException(), isNull);
   });
 
@@ -140,6 +220,7 @@ void main() {
     _resume(tester);
     await tester.pump(const Duration(minutes: 1));
     expect(repository.liveRefreshes, 0);
+    expect(repository.contentRefreshes, 0);
     expect(tester.takeException(), isNull);
   });
 

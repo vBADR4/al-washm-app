@@ -13,7 +13,7 @@ The Flutter package is `alwashm_app`, version `1.0.0+1`. Android, iOS and web pr
 - Product catalogue with images, prices and availability; purchases open an external Blue Store link.
 - Administrator tools for editing content, standings and products, including image upload and draft/published states.
 - System sharing and calendar integration for confirmed future fixtures.
-- Bundled content for use without a backend, local administration for demonstrations, and cached published content when a configured backend becomes unavailable.
+- Shared products and information across Chrome and Android, transfer of earlier local additions and images, an explicit local demonstration mode, and cached published content when a configured backend becomes unavailable.
 
 Connected mode uses Supabase Auth, PostgreSQL and Storage. Fans can read published content without creating an account. Editing requires an approved administrator account enforced by database policies.
 
@@ -53,16 +53,18 @@ flutter pub get
 For a local demonstration, use a device ID from `flutter devices`:
 
 ```powershell
-flutter run -d <ANDROID_DEVICE_ID>
+flutter run -d <ANDROID_DEVICE_ID> --dart-define=ALWASHM_LOCAL_DEMO=true
 ```
 
 For a browser preview:
 
 ```powershell
-flutter run -d chrome
+flutter run -d chrome --dart-define=ALWASHM_LOCAL_DEMO=true
 ```
 
-Without Supabase definitions, the app reads `assets/data/content.json` and clearly labels itself as a local demonstration. Local administrator changes are stored on that device only. Clearing application data or uninstalling the app removes those changes.
+Ordinary launches automatically read the ignored `config/supabase.local.json` file bundled with the application, so Chrome and Android use the same shared database. Set up that file as described below before building or running a connected copy. Explicit `--dart-define` values override the bundled configuration. Missing or invalid settings show a read-only preview and prevent accidental local saves.
+
+The commands above explicitly enable the local demonstration, which reads `assets/data/content.json`. Local demonstration changes are stored on that device only. Clearing application data or uninstalling the app removes those changes.
 
 ## Application Deployment Method
 
@@ -103,7 +105,7 @@ Edit `config/supabase.local.json`:
 }
 ```
 
-Pass this file at run time or build time:
+The local file is included as a Flutter asset for normal runs and builds. You can also pass it explicitly to override the bundled settings:
 
 ```powershell
 flutter run -d <ANDROID_DEVICE_ID> --dart-define-from-file=config/supabase.local.json
@@ -117,12 +119,20 @@ Automatic fixture and standings updates additionally require the server componen
 
 The project pins `supabase_flutter` to **2.18.3**. Do not apply the [Supabase Flutter v3 migration](https://supabase.com/changelog/supabase-flutter-v3) without reviewing its breaking changes and testing the application.
 
+### Share Existing Chrome Additions
+
+Sign in to **إدارة المحتوى** with an approved application administrator account. If that browser contains earlier local additions, the transfer card lists them. Click **نقل الإضافات للأجهزة الأخرى** to upload their images to `club-media` and save the content in `content_items`, preserving IDs and publication status. Published items appear to other connected clients; drafts remain restricted to administrators.
+
+The transfer retains the original local data and records progress per project, so failed uploads or database writes can be retried. It does not copy the bundled dataset or replay local deletions. An existing, different shared record requires explicit review before replacement; concurrent changes are protected. Moving to another browser origin requires transferring the local additions to that origin first; the repository does not read another site's browser storage.
+
+Connected copies refresh shared content on opening, returning to the app and every 20 seconds while visible. Product and information refreshes do not wait for the football source request. A save to the shared backend must succeed; a failed connected save does not silently become a local save.
+
 ### Build and Install an APK
 
 Build an APK for a local demonstration:
 
 ```powershell
-flutter build apk --debug
+flutter build apk --debug --dart-define=ALWASHM_LOCAL_DEMO=true
 ```
 
 Output: `build/app/outputs/flutter-apk/app-debug.apk`.
@@ -133,7 +143,7 @@ Build a release-mode APK using the configured backend:
 flutter build apk --release --dart-define-from-file=config/supabase.local.json
 ```
 
-Output: `build/app/outputs/flutter-apk/app-release.apk`. Omit `--dart-define-from-file` to build the local demonstration. To install the release APK on a connected device using Android Platform-Tools:
+Output: `build/app/outputs/flutter-apk/app-release.apk`. With the local configuration in place, `flutter build apk --release` also builds a connected copy automatically. Add `--dart-define=ALWASHM_LOCAL_DEMO=true` for an explicit local demonstration. To install the release APK on a connected device using Android Platform-Tools:
 
 ```powershell
 adb -s <ANDROID_DEVICE_ID> install -r build/app/outputs/flutter-apk/app-release.apk
@@ -151,13 +161,18 @@ Handover checks performed on **9 November 2026**, using Flutter **3.47.4** and D
 | --- | --- |
 | `flutter pub get` | Passed using the committed dependency constraints. |
 | Dart formatting and `flutter analyze` | Passed; no formatting changes or analysis issues. |
-| `flutter test` | All **57** tests passed. |
+| `flutter test` | All **67** tests passed, including shared connection, local transfer and independent-client regressions. |
 | Python importer and synchronization self-tests | All **15** tests passed. |
 | Content generation check and Node content validation | Passed for the **246** bundled records. |
 | Node Edge Function parser and handler tests | All **24** tests passed using local fixtures and mocked responses. |
 | Anonymous Supabase published-content read | Passed over HTTPS with the local publishable-key configuration. |
+| Actual Chrome product transfer | All **6** local products transferred successfully; all **7** shared products are published. |
+| Independent public product/image read | All 6 transferred products matched their original fields; all 6 shared JPEG files matched the original image bytes. |
+| Android release build | Passed with the automatically bundled shared connection; APK size approximately **62 MB**. The packaged configuration was checked against the shared project. |
 
 No Android phone or emulator was connected during these checks, so installation and interactive execution on Android were not retested for this handover. Production signing and iOS deployment were not tested. The backend read check did not modify database records.
+
+See the [Shared Data Verification](docs/SHARED_DATA_VERIFICATION.md) for the completed transfer and device setup.
 
 ## Actual Project Folders
 
@@ -172,7 +187,7 @@ The table describes the folders present in this repository. Application Dart fil
 | `android/` | Android Gradle project, manifest, Kotlin entry point and launcher resources. |
 | `ios/` | iOS Runner project, platform configuration and image assets. |
 | `web/` | Flutter web entry page, manifest and icons. |
-| `config/` | Committed Supabase configuration example; the real `*.local.json` files are ignored. |
+| `config/` | Committed Supabase configuration example; the real `*.local.json` files are ignored by Git. The local client configuration is bundled into web/Android builds and must contain only the URL and publishable key. |
 | `supabase/` | Database schema, seed data, upgrade scripts, scheduling scripts and administrator setup example. |
 | `supabase/functions/saff-refresh/` | Hosted current-season fixture/standings importer, parser and Node tests. |
 | `supabase/functions/saff-live/` | Hosted match-state importer, parser, handler and Node tests. |

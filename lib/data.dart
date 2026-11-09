@@ -21,6 +21,11 @@ const contentKinds = <String, String>{
 
 enum CurrentMatchStatus { idle, loading, live, none, error, unsupported }
 
+class LocalTransferConflict implements Exception {
+  const LocalTransferConflict(this.local, this.remote);
+  final ContentItem local, remote;
+}
+
 class ContentItem {
   const ContentItem({
     required this.id,
@@ -97,6 +102,7 @@ class ContentRepository extends ChangeNotifier {
     required this.preferences,
     this.startupNotice,
     this.cacheNamespace = 'local',
+    this.allowLocalEditing = true,
   }) {
     _authSubscription = client?.auth.onAuthStateChange.listen(
       (state) {
@@ -113,6 +119,7 @@ class ContentRepository extends ChangeNotifier {
   final SharedPreferences preferences;
   final String? startupNotice;
   final String cacheNamespace;
+  final bool allowLocalEditing;
   StreamSubscription<AuthState>? _authSubscription;
   int _authorizationVersion = 0;
   bool _disposed = false;
@@ -461,6 +468,11 @@ class ContentRepository extends ChangeNotifier {
     if (!isLocal) {
       throw StateError('التحرير المحلي متاح في النسخة المحلية فقط.');
     }
+    if (!allowLocalEditing) {
+      throw StateError(
+        'النسخة المشتركة غير متصلة. أعد الاتصال قبل إضافة المحتوى لحفظه لجميع الأجهزة.',
+      );
+    }
     localEditor = true;
     notifyListeners();
   }
@@ -502,6 +514,9 @@ class ContentRepository extends ChangeNotifier {
 
   Future<void> _authorize() async {
     if (isLocal) {
+      if (!allowLocalEditing) {
+        throw StateError('أعد الاتصال بالنسخة المشتركة قبل حفظ المحتوى.');
+      }
       if (!localEditor) throw StateError('فعّل تجربة الإدارة المحلية أولًا.');
     } else {
       final version = _authorizationVersion;
@@ -616,6 +631,192 @@ class ContentRepository extends ChangeNotifier {
         .uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime))
         .timeout(const Duration(seconds: 30));
     return client!.storage.from('club-media').getPublicUrl(path);
+  }
+
+  String get _transferKey => 'alwashm_local_transfer_v1_$cacheNamespace';
+  final Set<String> _transferringLocalIds = {};
+
+  String _itemSignature(ContentItem item) =>
+      jsonEncode(_canonical(item.toJson()));
+
+  bool _sameSharedContent(ContentItem first, ContentItem second) {
+    Map<String, dynamic> comparable(ContentItem item) => {
+      ...item.toJson(),
+      'details': {...item.details}..remove('editor_modified'),
+    };
+    return jsonEncode(_canonical(comparable(first))) ==
+        jsonEncode(_canonical(comparable(second)));
+  }
+
+  Map<String, dynamic> _transferState() {
+    final raw = preferences.getString(_transferKey);
+    return raw == null
+        ? <String, dynamic>{}
+        : Map<String, dynamic>.from(jsonDecode(raw) as Map);
+  }
+
+  Future<void> _saveTransferState(Map<String, dynamic> state) async {
+    if (!await preferences.setString(_transferKey, jsonEncode(state))) {
+      throw StateError('تعذر حفظ سجل النقل؛ تبقى الإضافات المحلية محفوظة.');
+    }
+  }
+
+  /// Only intentional local overrides are candidates. Bundled content and local
+  /// deletion markers are never replayed into the shared database.
+  Future<List<ContentItem>> localTransferCandidates() async {
+    if (isLocal) return [];
+    var raw = preferences.getString(_localVersionKey);
+    if (raw == null && preferences.getString('alwashm_local_v1') != null) {
+      final local = ContentRepository(preferences: preferences);
+      try {
+        await local._loadLocal();
+      } finally {
+        local.dispose();
+      }
+      raw = preferences.getString(_localVersionKey);
+    }
+    if (raw == null) return [];
+    final saved = jsonDecode(raw) as Map<String, dynamic>;
+    final overrides = _decode(saved['overrides'] ?? []);
+    final progress = _transferState();
+    return overrides.where((item) {
+      final entry = progress[item.id];
+      return entry is! Map ||
+          entry['complete'] != true ||
+          entry['source'] != _itemSignature(item);
+    }).toList();
+  }
+
+  /// Transfers a single reviewed override using the signed-in administrator.
+  /// Insert-only writes protect new IDs; updates use the read row's timestamp
+  /// so a concurrent edit cannot be silently overwritten.
+  Future<void> transferLocalItem(
+    ContentItem item, {
+    ContentItem? replaceRemote,
+  }) async {
+    if (isLocal) {
+      throw StateError('اتصل بالنسخة المشتركة وسجّل دخول المسؤول أولًا.');
+    }
+    if (_transferringLocalIds.isNotEmpty ||
+        !_transferringLocalIds.add(item.id)) {
+      throw StateError('يجري نقل هذا العنصر بالفعل.');
+    }
+    try {
+      await _authorize();
+      final candidates = await localTransferCandidates();
+      if (!candidates.any(
+        (candidate) =>
+            candidate.id == item.id &&
+            _itemSignature(candidate) == _itemSignature(item),
+      )) {
+        throw StateError(
+          'تغيّرت النسخة المحلية أو نُقلت بالفعل. حدّث القائمة.',
+        );
+      }
+      final original = preferences.getString(_localVersionKey)!;
+      const backupKey = 'alwashm_local_transfer_original_v2';
+      if (preferences.getString(backupKey) == null &&
+          !await preferences.setString(backupKey, original)) {
+        throw StateError('تعذر حفظ نسخة احتياطية من الإضافات؛ لم يبدأ النقل.');
+      }
+
+      final remoteRow = await client!
+          .from('content_items')
+          .select()
+          .eq('id', item.id)
+          .maybeSingle()
+          .timeout(const Duration(seconds: 15));
+      final remote = remoteRow == null ? null : ContentItem.fromJson(remoteRow);
+      final state = _transferState();
+      final previous = state[item.id];
+      final source = _itemSignature(item);
+      final prepared = previous is Map && previous['source'] == source
+          ? previous['prepared']
+          : null;
+      var shared = prepared is Map
+          ? ContentItem.fromJson(Map<String, dynamic>.from(prepared))
+          : ContentItem.fromJson({
+              ...item.toJson(),
+              'details': {...item.details, 'editor_modified': true},
+            });
+
+      // Review conflicts before uploading an image or changing a shared row.
+      if (remote != null && !_sameSharedContent(remote, shared)) {
+        if (replaceRemote == null ||
+            !_sameSharedContent(remote, replaceRemote)) {
+          throw LocalTransferConflict(item, remote);
+        }
+      }
+
+      if (prepared == null && (item.imageUrl?.startsWith('data:') ?? false)) {
+        final image = Uri.parse(item.imageUrl!).data;
+        if (image == null || !image.mimeType.startsWith('image/')) {
+          throw StateError('تعذر قراءة صورة العنصر؛ اختر الصورة من جديد.');
+        }
+        final url = await uploadImage(
+          XFile.fromData(image.contentAsBytes(), name: 'local-transfer-image'),
+        );
+        shared = ContentItem.fromJson({...shared.toJson(), 'image_url': url});
+      }
+      if (shared.imageUrl?.startsWith('blob:') ?? false) {
+        throw StateError('اختر صورة العنصر من جديد قبل نقلها للأجهزة الأخرى.');
+      }
+      state[item.id] = {
+        'source': source,
+        'prepared': shared.toJson(),
+        'complete': false,
+      };
+      // Retain the uploaded URL before writing the row, so a retry does not
+      // upload another image after a database/network failure.
+      await _saveTransferState(state);
+      await _authorize();
+      if (remote == null) {
+        try {
+          await client!
+              .from('content_items')
+              .insert(shared.toJson())
+              .select()
+              .single()
+              .timeout(const Duration(seconds: 15));
+        } on PostgrestException catch (error) {
+          if (error.code != '23505') rethrow;
+          final competing = await client!
+              .from('content_items')
+              .select()
+              .eq('id', item.id)
+              .single()
+              .timeout(const Duration(seconds: 15));
+          throw LocalTransferConflict(item, ContentItem.fromJson(competing));
+        }
+      } else if (!_sameSharedContent(remote, shared)) {
+        final version = remoteRow!['updated_at'];
+        if (version is! String || version.isEmpty) {
+          throw StateError('تعذر التحقق من آخر تعديل مشترك؛ أعد المحاولة.');
+        }
+        final written = await client!
+            .from('content_items')
+            .update(shared.toJson())
+            .eq('id', item.id)
+            .eq('updated_at', version)
+            .select()
+            .maybeSingle()
+            .timeout(const Duration(seconds: 15));
+        if (written == null) {
+          throw StateError(
+            'تغيّرت النسخة المشتركة أثناء النقل؛ راجعها مجددًا.',
+          );
+        }
+      }
+      state[item.id] = {
+        'source': source,
+        'prepared': shared.toJson(),
+        'complete': true,
+      };
+      await _saveTransferState(state);
+      await refresh(silent: true);
+    } finally {
+      _transferringLocalIds.remove(item.id);
+    }
   }
 
   Future<void> resetLocal() async {

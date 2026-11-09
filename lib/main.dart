@@ -3,28 +3,25 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
+import 'backend_config.dart';
 import 'data.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  const url = String.fromEnvironment('SUPABASE_URL');
-  const key = String.fromEnvironment('SUPABASE_PUBLISHABLE_KEY');
+  final configuration = await loadBackendConfiguration();
+  final url = configuration.url;
   SupabaseClient? client;
-  String? notice;
-  if (url.isNotEmpty || key.isNotEmpty) {
-    final uri = Uri.tryParse(url);
-    if (uri == null ||
-        uri.scheme != 'https' ||
-        uri.host.isEmpty ||
-        !isPublicClientKey(key)) {
-      notice = 'إعدادات الاتصال غير صالحة. تعمل نسخة محلية؛ استخدم رابط HTTPS ومفتاحًا عامًا فقط.';
-    } else {
-      try {
-        await Supabase.initialize(url: url, publishableKey: key);
-        client = Supabase.instance.client;
-      } catch (_) {
-        notice = 'تعذر تهيئة Supabase؛ تعمل نسخة محلية غير متصلة بالخادم.';
-      }
+  String? notice = configuration.notice;
+  if (configuration.isConfigured) {
+    try {
+      await Supabase.initialize(
+        url: url,
+        publishableKey: configuration.publishableKey,
+      );
+      client = Supabase.instance.client;
+    } catch (_) {
+      notice =
+          'تعذر الاتصال بالبيانات المشتركة. التعديل متوقف حتى استعادة الاتصال.';
     }
   }
   final repo = ContentRepository(
@@ -32,6 +29,7 @@ Future<void> main() async {
     cacheNamespace: Uri.tryParse(url)?.host ?? 'local',
     preferences: await SharedPreferences.getInstance(),
     startupNotice: notice,
+    allowLocalEditing: configuration.localDemo,
   );
   runApp(AlwashmApp(repository: repo));
   await repo.initialize();

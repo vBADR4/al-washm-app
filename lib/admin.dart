@@ -5,6 +5,7 @@ import 'data.dart';
 import 'widgets.dart';
 import 'standings_editor.dart';
 import 'product_editor.dart';
+import 'local_transfer.dart';
 
 String _friendly(Object error) => error is StateError
     ? error.message.toString()
@@ -119,8 +120,10 @@ class _AdminScreenState extends State<AdminScreen> {
                 padding: const EdgeInsets.all(20),
                 children: [
                   if (repo.isLocal)
-                    const _Notice(
-                      'تجربة محلية غير متصلة بـSupabase. جميع التعديلات والصور على هذا الجهاز فقط، ولا تُنشر للجمهور.',
+                    _Notice(
+                      repo.allowLocalEditing
+                          ? 'تجربة محلية: جميع التعديلات والصور على هذا الجهاز فقط، ولا تُنشر للجمهور.'
+                          : 'الحفظ المشترك غير متاح الآن. التعديل متوقف لحماية بياناتك من الحفظ على هذا الجهاز فقط.',
                     ),
                   if (_error != null) _Notice(_error!, error: true),
                   if (!canEdit) ...[
@@ -137,13 +140,17 @@ class _AdminScreenState extends State<AdminScreen> {
                     const SizedBox(height: 10),
                     Text(
                       repo.isLocal
-                          ? 'استعرض إضافة المحتوى وتعديله محليًا. ربط الخادم يتطلب إعدادات Supabase.'
+                          ? (repo.allowLocalEditing
+                                ? 'استعرض إضافة المحتوى وتعديله محليًا.'
+                                : 'تعذر الاتصال بالبيانات المشتركة. أعد المحاولة بعد استعادة الاتصال.')
                           : 'سجّل دخولك بحساب مسؤول معتمد. الاعتماد يتم من قاعدة البيانات بواسطة مالك المشروع.',
                     ),
                     const SizedBox(height: 24),
                     if (repo.isLocal)
                       FilledButton.icon(
-                        onPressed: repo.enableLocalEditor,
+                        onPressed: repo.allowLocalEditing
+                            ? repo.enableLocalEditor
+                            : null,
                         icon: const Icon(Icons.edit_note),
                         label: const Text('بدء تجربة الإدارة المحلية'),
                       )
@@ -177,6 +184,7 @@ class _AdminScreenState extends State<AdminScreen> {
                       ),
                     ],
                   ] else ...[
+                    if (!repo.isLocal) LocalTransferCard(repository: repo),
                     Card(
                       child: ListTile(
                         leading: const Icon(

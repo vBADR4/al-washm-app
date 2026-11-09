@@ -2,6 +2,6 @@
   "version": "0.2.0",
   "configurations": [
     {"name": "الوشم — Supabase", "request": "launch", "type": "dart", "program": "lib/main.dart", "toolArgs": ["--dart-define-from-file=config/supabase.local.json"]},
-    {"name": "الوشم — محلي", "request": "launch", "type": "dart", "program": "lib/main.dart"}
+    {"name": "الوشم — محلي", "request": "launch", "type": "dart", "program": "lib/main.dart", "toolArgs": ["--dart-define=ALWASHM_LOCAL_DEMO=true"]}
   ]
 }

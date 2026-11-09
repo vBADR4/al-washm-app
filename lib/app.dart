@@ -218,6 +218,7 @@ class _ClubShellState extends State<_ClubShell> with WidgetsBindingObserver {
   Timer? _refreshTimer;
   bool _foreground = true;
   bool _refreshing = false;
+  bool _liveRefreshing = false;
 
   @override
   void initState() {
@@ -256,17 +257,33 @@ class _ClubShellState extends State<_ClubShell> with WidgetsBindingObserver {
   }
 
   Future<void> _refreshVisibleContent() async {
-    if (!mounted || !_foreground || _refreshing || widget.repository.isLocal) {
+    if (!mounted || !_foreground || widget.repository.isLocal) {
       return;
     }
+    // Match-source requests can take longer than the content polling interval.
+    // Keep products and club information fresh independently of that gateway.
+    unawaited(_refreshLiveMatch());
+    if (_refreshing) return;
     _refreshing = true;
     try {
-      await widget.repository.refreshLiveMatch();
+      await widget.repository.refresh(silent: true);
     } catch (_) {
       // A periodic failure keeps the existing content available. The repository
       // reports connection failures without interrupting the current screen.
     } finally {
       _refreshing = false;
+    }
+  }
+
+  Future<void> _refreshLiveMatch() async {
+    if (_liveRefreshing) return;
+    _liveRefreshing = true;
+    try {
+      await widget.repository.refreshLiveMatch();
+    } catch (_) {
+      // Source failures must not stop the independent content refresh.
+    } finally {
+      _liveRefreshing = false;
     }
   }
 
